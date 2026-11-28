@@ -1,0 +1,22 @@
+{
+ "hist_log_mean": 2.193713903427124,
+ "hist_log_std": 1.5421403646469116,
+ "rho": 0.78,
+ "refund_gamma": 2.5,
+ "refund_intercept": {
+  "control": -4.224057912826591,
+  "treatment": -4.735688447952224
+ },
+ "q_slope": 3.0,
+ "q_mid": 1.0,
+ "beta": 0.7789210947230458,
+ "a_attach": -1.93578189611436,
+ "spend_scalar": {
+  "control": 0.6138583421707153,
+  "treatment": 0.8706310987472534
+ },
+ "cart_scalar": {
+  "control": 25.532980918884228,
+  "treatment": 25.259472846984792
+ }
+}

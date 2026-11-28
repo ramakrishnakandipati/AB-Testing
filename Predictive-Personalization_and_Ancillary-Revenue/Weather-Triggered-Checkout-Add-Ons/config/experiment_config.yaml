@@ -1,0 +1,79 @@
+experiment:
+  name: weather_triggered_checkout_addons
+  platform: Optimizely
+  hypothesis: >
+    Tailoring checkout upsells to the destination weather forecast for the guest's check-in window
+    (indoor spa / dining / late checkout in rain & snow, outdoor excursions / cabanas / water-sports
+    in sun & heat) lifts Average Order Value versus a static default add-on menu, without adding
+    checkout friction or post-stay refunds.
+  n_sessions: 100000
+  seed: 42
+  duration_days: 14
+  alpha: 0.05
+  srm_alert_p: 0.001
+  variants:
+    0: "Control (static top-3 default add-on menu)"
+    1: "Treatment (weather-triggered dynamic add-on engine)"
+
+weather_conditions: [Sunny_Clear, Rain_Thunderstorms, Snow_Cold, Overcast_Mild, Extreme_Heat]
+property_types: [Beach Resort, Mountain Lodge, Urban Luxury Hotel, Family Theme-Park Resort, Boutique Spa Hotel]
+guest_segments: [Leisure Couple, Family with Kids, Solo Business Traveler, Wellness Seeker, Weekend Getaway]
+
+catalog:            # id order is the column order of every item-level tensor
+  - {id: 0, name: "Guided Coastal/Mountain Excursion",      price: 95,  kind: outdoor}
+  - {id: 1, name: "Poolside Cabana & Daybed Rental",        price: 120, kind: outdoor}
+  - {id: 2, name: "E-Bike / Water-Sports Gear Pass",        price: 65,  kind: outdoor}
+  - {id: 3, name: "Sunset Rooftop Lounge Package",          price: 75,  kind: outdoor}
+  - {id: 4, name: "Thermal Spa & Massage Credit",           price: 130, kind: indoor}
+  - {id: 5, name: "3-Course In-Room / Signature Dining",    price: 110, kind: indoor}
+  - {id: 6, name: "Indoor Wellness & Sauna Pass",           price: 60,  kind: indoor}
+  - {id: 7, name: "Guaranteed 4 PM Late Checkout + Movie",  price: 55,  kind: indoor}
+static_menu: [4, 5, 1]    # control: Spa, Dining, Cabana regardless of weather
+margin_rate: [0.45, 0.55, 0.50, 0.60, 0.40, 0.35, 0.65, 0.80]   # contribution margin per add-on
+
+targets:            # calibration targets (generator hits these on the realised sample)
+  attach_rate:          {control: 0.185, treatment: 0.278}
+  ancillary_revenue:    {control: 21.40, treatment: 55.60}     # mean per completed order
+  aov:                  {control: 275.80, treatment: 310.00}   # mean total_order_value_usd, completed orders
+  aov_rel_lift:         0.124
+  checkout_completed:   0.842
+  refund_rate:          {control: 0.048, treatment: 0.019}     # share of attached orders refunded on-site
+
+guardrails:
+  min_checkout_cvr_delta_abs: -0.005     # treatment may not reduce completion by more than 0.5pp
+  max_refund_rate_increase_abs: 0.0      # refund rate must not rise
+  max_latency_ms: 15
+
+variance_reduction:
+  target_ci_reduction_pct: [30, 45]
+  cupac_folds: 5
+
+sequential:
+  n_looks: 14            # one look per day
+  mixing_sd_frac: 0.10          # mSPRT mixing prior sd on the AOV effect = frac * sd(y)
+
+bayesian:
+  n_draws: 2000000
+  svi_steps: 1000
+
+bandits:
+  n_rounds: 80000
+  linucb_alpha: 0.5
+  epsilon_floor: 0.02
+
+ranking:
+  n_candidates: 8
+  slate_size: 3
+  refund_penalty_usd: 60.0       # lambda in score = P(attach)*price*margin - lambda*P(refund)
+
+causal_ml:
+  cross_fit_folds: 5
+
+bootstrap:
+  n_resamples: 10000
+
+gpu:
+  use_gpu: true
+  xgboost_device: cuda
+  catboost_task_type: GPU
+  lightgbm_device: cpu    # LightGBM GPU wheels are rarely available
