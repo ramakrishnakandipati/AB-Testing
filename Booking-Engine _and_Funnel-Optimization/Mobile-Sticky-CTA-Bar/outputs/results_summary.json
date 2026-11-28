@@ -1,0 +1,2322 @@
+{
+  "experiment": "partner_hub_mobile_sticky_cta",
+  "n_sessions": 95000,
+  "hardware": {
+    "cuda": true,
+    "torch": "2.15.0+cu132",
+    "gpu_name": "NVIDIA GeForce RTX 3090",
+    "gpu_mem_gb": 25.8,
+    "cupy": false,
+    "cuml": false,
+    "xgboost": true,
+    "lightgbm": true,
+    "catboost": true
+  },
+  "headline": {
+    "cta_clicked": {
+      "control": 0.06799249214416771,
+      "treatment": 0.0944875270579829,
+      "abs_lift": 0.02649503491381519,
+      "rel_lift": 0.38967589035619565
+    },
+    "registration_started": {
+      "control": 0.040997954320180524,
+      "treatment": 0.05417901351322951,
+      "abs_lift": 0.013181059193048988,
+      "rel_lift": 0.3215052899983559
+    },
+    "property_details_step": {
+      "control": 0.03435476727755868,
+      "treatment": 0.04451169535338251,
+      "abs_lift": 0.010156928075823829,
+      "rel_lift": 0.2956482864158002
+    },
+    "lower_funnel_completed": {
+      "control": 0.014488474597718118,
+      "treatment": 0.01889330222978795,
+      "abs_lift": 0.004404827632069832,
+      "rel_lift": 0.3040228702035739
+    }
+  },
+  "srm": {
+    "chi2": 0.29006315789473686,
+    "p_value": 0.5901800600596019,
+    "n_control": 47417,
+    "n_treatment": 47583,
+    "srm_alert": false
+  },
+  "guardrails": {
+    "accidental_misclick": {
+      "control": 0.014825906320517957,
+      "treatment": 0.02168841813252632,
+      "delta": 0.006862511812008363,
+      "threshold": 0.01,
+      "breached": false
+    },
+    "bounce": {
+      "control": 0.26494717084589914,
+      "treatment": 0.26213143349515583,
+      "delta": -0.002815737350743308,
+      "threshold": 0.01,
+      "breached": false
+    },
+    "cls": {
+      "control": 0.04637899994850159,
+      "treatment": 0.059248629957437515,
+      "delta": 0.012869630008935928,
+      "threshold": 0.02,
+      "breached": false
+    },
+    "page_latency_ms": {
+      "control": 1653.125244140625,
+      "treatment": 1668.060791015625,
+      "delta": 14.935546875,
+      "threshold": 50,
+      "breached": false
+    }
+  },
+  "funnel": [
+    {
+      "variant": 0,
+      "stage": "landing_page_view",
+      "count": 47417,
+      "rate_of_sessions": 1.0,
+      "step_conversion": 1.0
+    },
+    {
+      "variant": 0,
+      "stage": "scroll_25",
+      "count": 37497,
+      "rate_of_sessions": 0.7907923318640994,
+      "step_conversion": 0.7907923318640994
+    },
+    {
+      "variant": 0,
+      "stage": "scroll_50",
+      "count": 29686,
+      "rate_of_sessions": 0.6260623826897527,
+      "step_conversion": 0.791690001866816
+    },
+    {
+      "variant": 0,
+      "stage": "scroll_75",
+      "count": 15822,
+      "rate_of_sessions": 0.3336777948836915,
+      "step_conversion": 0.5329785083877923
+    },
+    {
+      "variant": 0,
+      "stage": "scroll_100",
+      "count": 6875,
+      "rate_of_sessions": 0.14499019339055613,
+      "step_conversion": 0.43452155226899253
+    },
+    {
+      "variant": 0,
+      "stage": "cta_clicked",
+      "count": 3224,
+      "rate_of_sessions": 0.06799249214416771,
+      "step_conversion": 0.06799249214416771
+    },
+    {
+      "variant": 0,
+      "stage": "registration_started",
+      "count": 1944,
+      "rate_of_sessions": 0.040997954320180524,
+      "step_conversion": 0.6029776674937966
+    },
+    {
+      "variant": 0,
+      "stage": "property_details_step",
+      "count": 1629,
+      "rate_of_sessions": 0.03435476727755868,
+      "step_conversion": 0.8379629629629629
+    },
+    {
+      "variant": 0,
+      "stage": "lower_funnel_completed",
+      "count": 687,
+      "rate_of_sessions": 0.014488474597718118,
+      "step_conversion": 0.42173112338858193
+    },
+    {
+      "variant": 1,
+      "stage": "landing_page_view",
+      "count": 47583,
+      "rate_of_sessions": 1.0,
+      "step_conversion": 1.0
+    },
+    {
+      "variant": 1,
+      "stage": "scroll_25",
+      "count": 37639,
+      "rate_of_sessions": 0.7910178004749595,
+      "step_conversion": 0.7910178004749595
+    },
+    {
+      "variant": 1,
+      "stage": "scroll_50",
+      "count": 29766,
+      "rate_of_sessions": 0.6255595485782738,
+      "step_conversion": 0.7908286617604081
+    },
+    {
+      "variant": 1,
+      "stage": "scroll_75",
+      "count": 15690,
+      "rate_of_sessions": 0.3297396128869554,
+      "step_conversion": 0.5271114694618021
+    },
+    {
+      "variant": 1,
+      "stage": "scroll_100",
+      "count": 6729,
+      "rate_of_sessions": 0.14141605195132714,
+      "step_conversion": 0.4288718929254302
+    },
+    {
+      "variant": 1,
+      "stage": "cta_clicked",
+      "count": 4496,
+      "rate_of_sessions": 0.0944875270579829,
+      "step_conversion": 0.0944875270579829
+    },
+    {
+      "variant": 1,
+      "stage": "registration_started",
+      "count": 2578,
+      "rate_of_sessions": 0.05417901351322951,
+      "step_conversion": 0.5733985765124555
+    },
+    {
+      "variant": 1,
+      "stage": "property_details_step",
+      "count": 2118,
+      "rate_of_sessions": 0.04451169535338251,
+      "step_conversion": 0.821567106283941
+    },
+    {
+      "variant": 1,
+      "stage": "lower_funnel_completed",
+      "count": 899,
+      "rate_of_sessions": 0.01889330222978795,
+      "step_conversion": 0.42445703493862136
+    }
+  ],
+  "timings_sec": {
+    "frequentist_tests": 0.0,
+    "variance_reduction": 4.8,
+    "sequential": 1.9,
+    "multiple_testing": 0.3,
+    "bayesian": 0.2,
+    "hierarchical_bayes": 53.3,
+    "survival": 10.7,
+    "bandits": 23.2,
+    "meta_learners": 30.5,
+    "dml_forests": 34.6,
+    "deep_uplift": 23.8
+  },
+  "errors": {},
+  "frequentist_tests": {
+    "srm": {
+      "chi2": 0.29006315789473686,
+      "p_value": 0.5901800600596019,
+      "n_control": 47417,
+      "n_treatment": 47583,
+      "srm_alert": false
+    },
+    "proportions": {
+      "cta_clicked": {
+        "p_control": 0.06799249214416771,
+        "p_treatment": 0.0944875270579829,
+        "abs_lift": 0.02649503491381519,
+        "rel_lift": 0.38967589035619565,
+        "z": 14.943530917099851,
+        "p_value": 1.7163460347715465e-50,
+        "ci_low": 0.02302492493882844,
+        "ci_high": 0.02996514488880194
+      },
+      "registration_started": {
+        "p_control": 0.040997954320180524,
+        "p_treatment": 0.05417901351322951,
+        "abs_lift": 0.013181059193048988,
+        "rel_lift": 0.3215052899983559,
+        "z": 9.540437363710156,
+        "p_value": 1.4223119753855632e-21,
+        "ci_low": 0.0104750453944405,
+        "ci_high": 0.015887072991657477
+      },
+      "property_details_step": {
+        "p_control": 0.03435476727755868,
+        "p_treatment": 0.04451169535338251,
+        "abs_lift": 0.010156928075823829,
+        "rel_lift": 0.2956482864158002,
+        "z": 8.041771045036938,
+        "p_value": 8.854922531145633e-16,
+        "ci_low": 0.007682783411988014,
+        "ci_high": 0.012631072739659643
+      },
+      "lower_funnel_completed": {
+        "p_control": 0.014488474597718118,
+        "p_treatment": 0.01889330222978795,
+        "abs_lift": 0.004404827632069832,
+        "rel_lift": 0.3040228702035739,
+        "z": 5.298172470371845,
+        "p_value": 1.169674589435608e-07,
+        "ci_low": 0.002775920739580948,
+        "ci_high": 0.006033734524558717
+      }
+    },
+    "gmv_per_session": {
+      "welch": {
+        "mean_control": 240.13980102539062,
+        "mean_treatment": 294.6723937988281,
+        "diff": 54.5325927734375,
+        "t": 2.9831600189208984,
+        "p_value": 0.002853614278137684,
+        "ci_low": 18.703510284423828,
+        "ci_high": 90.36167907714844
+      }
+    },
+    "max_scroll_depth_pct": {
+      "welch": {
+        "mean_control": 57.41514205932617,
+        "mean_treatment": 57.2635383605957,
+        "diff": -0.15160369873046875,
+        "t": -0.7533656358718872,
+        "p_value": 0.45123183727264404,
+        "ci_low": -0.546024739742279,
+        "ci_high": 0.24281734228134155
+      },
+      "mann_whitney": {
+        "U": 1124448000.0,
+        "p_value": 0.3840664327144623,
+        "median_control": 59.75544738769531,
+        "median_treatment": 59.59375762939453,
+        "prob_superiority": 0.49837180972099304
+      }
+    },
+    "time_to_cta_click_sec": {
+      "mann_whitney": {
+        "U": 4535492.0,
+        "p_value": 0.0,
+        "median_control": 56.63446807861328,
+        "median_treatment": 38.91614532470703,
+        "prob_superiority": 0.312898188829422
+      },
+      "welch": {
+        "mean_control": 64.58577728271484,
+        "mean_treatment": 45.26304244995117,
+        "diff": -19.322734832763672,
+        "t": -25.927112579345703,
+        "p_value": 0.0,
+        "ci_low": -20.783466339111328,
+        "ci_high": -17.862003326416016
+      }
+    },
+    "delta_method": {
+      "reg_to_complete": {
+        "ratio_control": 0.3533950617283951,
+        "ratio_treatment": 0.3487199379363848,
+        "diff": -0.004675123792010294,
+        "rel_lift": -0.013229171254247468,
+        "se": 0.01434036913325415,
+        "z": -0.32601139821213265,
+        "p_value": 0.7444157313332873,
+        "ci_low": -0.032782247293188425,
+        "ci_high": 0.023431999709167838
+      },
+      "click_to_reg": {
+        "ratio_control": 0.6029776674937966,
+        "ratio_treatment": 0.5733985765124555,
+        "diff": -0.02957909098134104,
+        "rel_lift": -0.049055035660413325,
+        "se": 0.011343000298921196,
+        "z": -2.6076955128136805,
+        "p_value": 0.00911539980270566,
+        "ci_low": -0.05181137156722658,
+        "ci_high": -0.007346810395455497
+      },
+      "click_to_complete": {
+        "ratio_control": 0.2130893300248139,
+        "ratio_treatment": 0.19995551601423486,
+        "diff": -0.013133814010579031,
+        "rel_lift": -0.061635249447025905,
+        "se": 0.009359151951351102,
+        "z": -1.403312402539101,
+        "p_value": 0.16052370138521332,
+        "ci_low": -0.03147775183522719,
+        "ci_high": 0.005210123814069129
+      }
+    }
+  },
+  "variance_reduction": {
+    "registration_started": {
+      "naive": {
+        "ate": 0.013181059193048981,
+        "se": 0.0013806338148119282,
+        "z": 9.547107315232985,
+        "p_value": 1.3336811300677806e-21,
+        "ci_low": 0.010475016916017602,
+        "ci_high": 0.01588710147008036
+      },
+      "cuped": {
+        "ate": 0.013429617423760178,
+        "se": 0.001346817011274786,
+        "z": 9.971374961360793,
+        "p_value": 2.0339336125538172e-23,
+        "ci_low": 0.010789856081661598,
+        "ci_high": 0.016069378765858757,
+        "theta": 0.0038624966717217654,
+        "corr_with_y": 0.21982740648710558,
+        "variance_reduction_pct": 4.8324088642847425,
+        "ci_width_reduction_pct": 2.4493680492498227
+      },
+      "cupac": {
+        "ate": 0.013578072375460631,
+        "se": 0.0013112550180781168,
+        "z": 10.355020334154199,
+        "p_value": 3.971021814351142e-25,
+        "ci_low": 0.011008012540027522,
+        "ci_high": 0.01614813221089374,
+        "theta": 0.9586274402793031,
+        "corr_with_y": 0.3128296548343508,
+        "variance_reduction_pct": 9.786239294377964,
+        "ci_width_reduction_pct": 5.025141061264115
+      },
+      "cuped_multi": {
+        "ate": 0.013460687461955861,
+        "se": 0.0013415918397063728,
+        "z": 10.033370108230482,
+        "p_value": 1.0874039635359107e-23,
+        "ci_low": 0.010831167456131371,
+        "ci_high": 0.01609020746778035,
+        "variance_reduction_pct": 5.568907967457893,
+        "ci_width_reduction_pct": 2.8278298479074815
+      }
+    },
+    "lower_funnel_completed": {
+      "naive": {
+        "ate": 0.0044048276320698306,
+        "se": 0.000831083691512334,
+        "z": 5.300101153536423,
+        "p_value": 1.1573853935679072e-07,
+        "ci_low": 0.002775903596705656,
+        "ci_high": 0.006033751667434005
+      },
+      "cuped": {
+        "ate": 0.00451022979191678,
+        "se": 0.0008210468629804345,
+        "z": 5.493267187629774,
+        "p_value": 3.9456514745250674e-08,
+        "ci_low": 0.0029009779404751282,
+        "ci_high": 0.006119481643358431,
+        "theta": 0.0016379079076812254,
+        "corr_with_y": 0.15491104963377705,
+        "variance_reduction_pct": 2.399743329863857,
+        "ci_width_reduction_pct": 1.2076796397767486
+      },
+      "cupac": {
+        "ate": 0.004510918559814019,
+        "se": 0.0008082435644569893,
+        "z": 5.581137615174995,
+        "p_value": 2.3895048265917472e-08,
+        "ci_low": 0.00292676117347832,
+        "ci_high": 0.006095075946149718,
+        "theta": 0.9047959310601276,
+        "corr_with_y": 0.23282440545444846,
+        "variance_reduction_pct": 5.420720377521782,
+        "ci_width_reduction_pct": 2.7482342980142183
+      },
+      "cuped_multi": {
+        "ate": 0.004526326183651159,
+        "se": 0.0008187488729469768,
+        "z": 5.528344933604922,
+        "p_value": 3.232659798562332e-08,
+        "ci_low": 0.0029215783926750845,
+        "ci_high": 0.006131073974627234,
+        "variance_reduction_pct": 2.945632039056234,
+        "ci_width_reduction_pct": 1.4841848891188558
+      }
+    }
+  },
+  "sequential": {
+    "cta_clicked": {
+      "looks": [
+        {
+          "day": 1,
+          "n": 6683,
+          "diff": 0.02617489589530042,
+          "z": 3.8160284929641235,
+          "lambda": 218.98816541942168,
+          "p_always_valid": 0.004566456813247095,
+          "obf_boundary": 7.33351372056518,
+          "alpha_spent": 2.2426505097428162e-13,
+          "naive_p": 0.00013561685099768836
+        },
+        {
+          "day": 2,
+          "n": 13386,
+          "diff": 0.026306002102754966,
+          "z": 5.477547848353498,
+          "lambda": 337490.7012228125,
+          "p_always_valid": 2.963044600567518e-06,
+          "obf_boundary": 5.185577281736228,
+          "alpha_spent": 2.153467633103645e-07,
+          "naive_p": 4.3126041189687286e-08
+        },
+        {
+          "day": 3,
+          "n": 20195,
+          "diff": 0.026945901804128508,
+          "z": 6.9401690441197,
+          "lambda": 2287234330.9025226,
+          "p_always_valid": 4.372092472070445e-10,
+          "obf_boundary": 4.234006120674121,
+          "alpha_spent": 2.2956469162283e-05,
+          "naive_p": 3.91631028804668e-12
+        },
+        {
+          "day": 4,
+          "n": 26972,
+          "diff": 0.026559793053341593,
+          "z": 7.908521743178537,
+          "lambda": 2679317914059.4805,
+          "p_always_valid": 3.7322931883244975e-13,
+          "obf_boundary": 3.66675686028259,
+          "alpha_spent": 0.0002456461595610193,
+          "naive_p": 2.6046315827540562e-15
+        },
+        {
+          "day": 5,
+          "n": 33856,
+          "diff": 0.027861027718477885,
+          "z": 9.337262146687422,
+          "lambda": 4.882185192969204e+17,
+          "p_always_valid": 2.0482631454457977e-18,
+          "obf_boundary": 3.2796470386222283,
+          "alpha_spent": 0.0010393703230160423,
+          "naive_p": 9.885727625389265e-21
+        },
+        {
+          "day": 6,
+          "n": 40578,
+          "diff": 0.026684798020099196,
+          "z": 9.82286107035193,
+          "lambda": 5.0314998471857136e+19,
+          "p_always_valid": 1.9874789433996176e-20,
+          "obf_boundary": 2.9938944395140186,
+          "alpha_spent": 0.0027544122290596995,
+          "naive_p": 8.975919323582498e-23
+        },
+        {
+          "day": 7,
+          "n": 47323,
+          "diff": 0.026965088024141978,
+          "z": 10.741272704886665,
+          "lambda": 5.755272156157867e+23,
+          "p_always_valid": 1.7375372925328085e-24,
+          "obf_boundary": 2.7718076486993555,
+          "alpha_spent": 0.005574596680784305,
+          "naive_p": 6.514013382063931e-27
+        },
+        {
+          "day": 8,
+          "n": 54312,
+          "diff": 0.027015347362544545,
+          "z": 11.53667639636005,
+          "lambda": 3.7660940618033733e+27,
+          "p_always_valid": 2.6552709082394916e-28,
+          "obf_boundary": 2.592788640868114,
+          "alpha_spent": 0.009520125744159724,
+          "naive_p": 8.619153743385259e-31
+        },
+        {
+          "day": 9,
+          "n": 61025,
+          "diff": 0.02639510766003654,
+          "z": 11.916163986350405,
+          "lambda": 3.176071347620174e+29,
+          "p_always_valid": 3.1485438787428334e-30,
+          "obf_boundary": 2.444504573521727,
+          "alpha_spent": 0.01450512416843397,
+          "naive_p": 9.749502223520609e-33
+        },
+        {
+          "day": 10,
+          "n": 67805,
+          "diff": 0.026546142716993043,
+          "z": 12.630342154933361,
+          "lambda": 1.911277123928796e+33,
+          "p_always_valid": 5.232103641487705e-34,
+          "obf_boundary": 2.3190606609081565,
+          "alpha_spent": 0.020391747414090666,
+          "naive_p": 1.4365224584018333e-36
+        },
+        {
+          "day": 11,
+          "n": 74600,
+          "diff": 0.027308271672971493,
+          "z": 13.617799089944942,
+          "lambda": 7.360822900408605e+38,
+          "p_always_valid": 1.3585437573080168e-39,
+          "obf_boundary": 2.2111375823670856,
+          "alpha_spent": 0.027026311117014812,
+          "naive_p": 3.138852274775228e-42
+        },
+        {
+          "day": 12,
+          "n": 81427,
+          "diff": 0.02692980135574327,
+          "z": 14.060241516089583,
+          "lambda": 3.2887676819407124e+41,
+          "p_always_valid": 3.040652599121555e-42,
+          "obf_boundary": 2.1170030603370606,
+          "alpha_spent": 0.03425958806372442,
+          "naive_p": 6.66583372569536e-45
+        },
+        {
+          "day": 13,
+          "n": 88217,
+          "diff": 0.026507928243727913,
+          "z": 14.434642996397113,
+          "lambda": 6.720673914199792e+43,
+          "p_always_valid": 1.4879460196501241e-44,
+          "obf_boundary": 2.033950749908958,
+          "alpha_spent": 0.04195656133946546,
+          "naive_p": 3.1326352304813495e-47
+        },
+        {
+          "day": 14,
+          "n": 95000,
+          "diff": 0.02649503491381519,
+          "z": 14.964863450188899,
+          "lambda": 1.5730652500069658e+47,
+          "p_always_valid": 6.357015387604371e-48,
+          "obf_boundary": 1.959963984540054,
+          "alpha_spent": 0.050000000000000044,
+          "naive_p": 1.2457935086738992e-50
+        }
+      ],
+      "msprt_stop_day": 1,
+      "obf_stop_day": 2
+    },
+    "registration_started": {
+      "looks": [
+        {
+          "day": 1,
+          "n": 6683,
+          "diff": 0.011064107931052211,
+          "z": 2.086050949013847,
+          "lambda": 1.957287407065766,
+          "p_always_valid": 0.5109111704239353,
+          "obf_boundary": 7.33351372056518,
+          "alpha_spent": 2.2426505097428162e-13,
+          "naive_p": 0.03697400819557052
+        },
+        {
+          "day": 2,
+          "n": 13386,
+          "diff": 0.010159312173743926,
+          "z": 2.728450581199847,
+          "lambda": 6.681994453204706,
+          "p_always_valid": 0.14965591591001648,
+          "obf_boundary": 5.185577281736228,
+          "alpha_spent": 2.153467633103645e-07,
+          "naive_p": 0.006363262391319532
+        },
+        {
+          "day": 3,
+          "n": 20195,
+          "diff": 0.011310466694868314,
+          "z": 3.7213375575730607,
+          "lambda": 130.63082521648806,
+          "p_always_valid": 0.007655161010754919,
+          "obf_boundary": 4.234006120674121,
+          "alpha_spent": 2.2956469162283e-05,
+          "naive_p": 0.00019817032661769357
+        },
+        {
+          "day": 4,
+          "n": 26972,
+          "diff": 0.011798765972888293,
+          "z": 4.514569522325974,
+          "lambda": 2910.4527747902844,
+          "p_always_valid": 0.00034358915171611265,
+          "obf_boundary": 3.66675686028259,
+          "alpha_spent": 0.0002456461595610193,
+          "naive_p": 6.344550698554752e-06
+        },
+        {
+          "day": 5,
+          "n": 33856,
+          "diff": 0.013078947163535241,
+          "z": 5.642684764832903,
+          "lambda": 764667.7147761541,
+          "p_always_valid": 1.3077575797648737e-06,
+          "obf_boundary": 3.2796470386222283,
+          "alpha_spent": 0.0010393703230160423,
+          "naive_p": 1.6741871501559416e-08
+        },
+        {
+          "day": 6,
+          "n": 40578,
+          "diff": 0.012748597557630255,
+          "z": 6.02942399136906,
+          "lambda": 6739822.305897099,
+          "p_always_valid": 1.4837186421443728e-07,
+          "obf_boundary": 2.9938944395140186,
+          "alpha_spent": 0.0027544122290596995,
+          "naive_p": 1.645450813390608e-09
+        },
+        {
+          "day": 7,
+          "n": 47323,
+          "diff": 0.013776275754643318,
+          "z": 7.025702753612585,
+          "lambda": 4034439727.4434824,
+          "p_always_valid": 2.4786589156300857e-10,
+          "obf_boundary": 2.7718076486993555,
+          "alpha_spent": 0.005574596680784305,
+          "naive_p": 2.129914684238422e-12
+        },
+        {
+          "day": 8,
+          "n": 54312,
+          "diff": 0.013631730621422547,
+          "z": 7.446587773864097,
+          "lambda": 79595631989.86014,
+          "p_always_valid": 1.2563503486314327e-11,
+          "obf_boundary": 2.592788640868114,
+          "alpha_spent": 0.009520125744159724,
+          "naive_p": 9.578531749775056e-14
+        },
+        {
+          "day": 9,
+          "n": 61025,
+          "diff": 0.013309594394745598,
+          "z": 7.691860246708096,
+          "lambda": 486952340213.2887,
+          "p_always_valid": 2.0535890628680265e-12,
+          "obf_boundary": 2.444504573521727,
+          "alpha_spent": 0.01450512416843397,
+          "naive_p": 1.4501096710772018e-14
+        },
+        {
+          "day": 10,
+          "n": 67805,
+          "diff": 0.013124710177044321,
+          "z": 8.007427023637296,
+          "lambda": 5526665669006.753,
+          "p_always_valid": 1.8094092530473605e-13,
+          "obf_boundary": 2.3190606609081565,
+          "alpha_spent": 0.020391747414090666,
+          "naive_p": 1.171332087085693e-15
+        },
+        {
+          "day": 11,
+          "n": 74600,
+          "diff": 0.01345908971135902,
+          "z": 8.625802760561836,
+          "lambda": 890944237464099.1,
+          "p_always_valid": 1.1224047004853043e-15,
+          "obf_boundary": 2.2111375823670856,
+          "alpha_spent": 0.027026311117014812,
+          "naive_p": 6.364462726618765e-18
+        },
+        {
+          "day": 12,
+          "n": 81427,
+          "diff": 0.013176519911419451,
+          "z": 8.826446968357551,
+          "lambda": 4956287031280037.0,
+          "p_always_valid": 2.01763940161015e-16,
+          "obf_boundary": 2.1170030603370606,
+          "alpha_spent": 0.03425958806372442,
+          "naive_p": 1.0805354872513822e-18
+        },
+        {
+          "day": 13,
+          "n": 88217,
+          "diff": 0.013162531003826042,
+          "z": 9.188018244489273,
+          "lambda": 1.2356734606899955e+17,
+          "p_always_valid": 8.092752914201165e-18,
+          "obf_boundary": 2.033950749908958,
+          "alpha_spent": 0.04195656133946546,
+          "naive_p": 4.001450381441241e-20
+        },
+        {
+          "day": 14,
+          "n": 95000,
+          "diff": 0.013181059193048988,
+          "z": 9.547107315232989,
+          "lambda": 3.4397037916490696e+18,
+          "p_always_valid": 2.907227077016937e-19,
+          "obf_boundary": 1.959963984540054,
+          "alpha_spent": 0.050000000000000044,
+          "naive_p": 1.3336811300677327e-21
+        }
+      ],
+      "msprt_stop_day": 3,
+      "obf_stop_day": 4
+    },
+    "lower_funnel_completed": {
+      "looks": [
+        {
+          "day": 1,
+          "n": 6683,
+          "diff": 0.007854672042655388,
+          "z": 2.3923364289034574,
+          "lambda": 2.628333839708509,
+          "p_always_valid": 0.38046917210140374,
+          "obf_boundary": 7.33351372056518,
+          "alpha_spent": 2.2426505097428162e-13,
+          "naive_p": 0.016741488605840536
+        },
+        {
+          "day": 2,
+          "n": 13386,
+          "diff": 0.004561624525545149,
+          "z": 1.9903045900077987,
+          "lambda": 0.8042205470228243,
+          "p_always_valid": 0.38046917210140374,
+          "obf_boundary": 5.185577281736228,
+          "alpha_spent": 2.153467633103645e-07,
+          "naive_p": 0.046557392701080676
+        },
+        {
+          "day": 3,
+          "n": 20195,
+          "diff": 0.004534401339240771,
+          "z": 2.4278463638175114,
+          "lambda": 1.7269469197130376,
+          "p_always_valid": 0.38046917210140374,
+          "obf_boundary": 4.234006120674121,
+          "alpha_spent": 2.2956469162283e-05,
+          "naive_p": 0.015188775950544945
+        },
+        {
+          "day": 4,
+          "n": 26972,
+          "diff": 0.005005664711695742,
+          "z": 3.130996803733975,
+          "lambda": 10.389027632107169,
+          "p_always_valid": 0.09625539900476457,
+          "obf_boundary": 3.66675686028259,
+          "alpha_spent": 0.0002456461595610193,
+          "naive_p": 0.0017421405660483955
+        },
+        {
+          "day": 5,
+          "n": 33856,
+          "diff": 0.005589382156437044,
+          "z": 3.9494942563277666,
+          "lambda": 165.57879129960133,
+          "p_always_valid": 0.006039420822867232,
+          "obf_boundary": 3.2796470386222283,
+          "alpha_spent": 0.0010393703230160423,
+          "naive_p": 7.83164900306415e-05
+        },
+        {
+          "day": 6,
+          "n": 40578,
+          "diff": 0.005193714183421809,
+          "z": 4.043348192775228,
+          "lambda": 219.936303430246,
+          "p_always_valid": 0.004546770971428805,
+          "obf_boundary": 2.9938944395140186,
+          "alpha_spent": 0.0027544122290596995,
+          "naive_p": 5.269327802178085e-05
+        },
+        {
+          "day": 7,
+          "n": 47323,
+          "diff": 0.005598268127824118,
+          "z": 4.678113010007351,
+          "lambda": 3246.646693230091,
+          "p_always_valid": 0.00030801010842516387,
+          "obf_boundary": 2.7718076486993555,
+          "alpha_spent": 0.005574596680784305,
+          "naive_p": 2.8952697314521153e-06
+        },
+        {
+          "day": 8,
+          "n": 54312,
+          "diff": 0.006042852012316894,
+          "z": 5.410101793001888,
+          "lambda": 120863.41612657424,
+          "p_always_valid": 8.273802214499297e-06,
+          "obf_boundary": 2.592788640868114,
+          "alpha_spent": 0.009520125744159724,
+          "naive_p": 6.29889351650368e-08
+        },
+        {
+          "day": 9,
+          "n": 61025,
+          "diff": 0.005231163666488774,
+          "z": 4.987065309540307,
+          "lambda": 12733.327866862952,
+          "p_always_valid": 8.273802214499297e-06,
+          "obf_boundary": 2.444504573521727,
+          "alpha_spent": 0.01450512416843397,
+          "naive_p": 6.130334688283264e-07
+        },
+        {
+          "day": 10,
+          "n": 67805,
+          "diff": 0.004881870037329466,
+          "z": 4.924781420163913,
+          "lambda": 8877.786926516157,
+          "p_always_valid": 8.273802214499297e-06,
+          "obf_boundary": 2.3190606609081565,
+          "alpha_spent": 0.020391747414090666,
+          "naive_p": 8.445470423546325e-07
+        },
+        {
+          "day": 11,
+          "n": 74600,
+          "diff": 0.00471416574141156,
+          "z": 5.008325585515612,
+          "lambda": 12792.016873523999,
+          "p_always_valid": 8.273802214499297e-06,
+          "obf_boundary": 2.2111375823670856,
+          "alpha_spent": 0.027026311117014812,
+          "naive_p": 5.490559866674085e-07
+        },
+        {
+          "day": 12,
+          "n": 81427,
+          "diff": 0.004519499001615046,
+          "z": 5.0284501598372255,
+          "lambda": 13544.325153258578,
+          "p_always_valid": 8.273802214499297e-06,
+          "obf_boundary": 2.1170030603370606,
+          "alpha_spent": 0.03425958806372442,
+          "naive_p": 4.944599920301675e-07
+        },
+        {
+          "day": 13,
+          "n": 88217,
+          "diff": 0.004360430043655439,
+          "z": 5.047516309493175,
+          "lambda": 14357.075203792685,
+          "p_always_valid": 8.273802214499297e-06,
+          "obf_boundary": 2.033950749908958,
+          "alpha_spent": 0.04195656133946546,
+          "naive_p": 4.475905727757353e-07
+        },
+        {
+          "day": 14,
+          "n": 95000,
+          "diff": 0.004404827632069832,
+          "z": 5.300101153536425,
+          "lambda": 51006.334566275524,
+          "p_always_valid": 8.273802214499297e-06,
+          "obf_boundary": 1.959963984540054,
+          "alpha_spent": 0.050000000000000044,
+          "naive_p": 1.1573853935678964e-07
+        }
+      ],
+      "msprt_stop_day": 5,
+      "obf_stop_day": 5
+    },
+    "aa_type1": {
+      "naive_peeking": 0.24666666666666667,
+      "msprt": 0.013333333333333334,
+      "obf": 0.05333333333333334,
+      "sims": 150
+    }
+  },
+  "multiple_testing": {
+    "n_tests": 45,
+    "n_reject_raw": 41,
+    "n_reject_bh": 41,
+    "n_reject_holm": 38,
+    "table": [
+      {
+        "metric": "cta_clicked",
+        "slice": "ALL",
+        "level": "all",
+        "n": 95000,
+        "rel_lift": 0.389676,
+        "abs_lift": 0.026495,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "viewport_height_px",
+        "level": "667",
+        "n": 20753,
+        "rel_lift": 0.139984,
+        "abs_lift": 0.009273,
+        "p_value": 0.009249,
+        "p_bh": 0.010405,
+        "p_holm": 0.060379,
+        "reject_bh": true,
+        "reject_holm": false
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "viewport_height_px",
+        "level": "844",
+        "n": 45602,
+        "rel_lift": 0.413227,
+        "abs_lift": 0.028384,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "viewport_height_px",
+        "level": "932",
+        "n": 28645,
+        "rel_lift": 0.527167,
+        "abs_lift": 0.035928,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "mobile_os",
+        "level": "Android",
+        "n": 42538,
+        "rel_lift": 0.369819,
+        "abs_lift": 0.024571,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "mobile_os",
+        "level": "iOS",
+        "n": 52462,
+        "rel_lift": 0.405178,
+        "abs_lift": 0.028059,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "partner_segment",
+        "level": "B&B / Guesthouse Owner",
+        "n": 17158,
+        "rel_lift": 0.334782,
+        "abs_lift": 0.021948,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 2e-06,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "partner_segment",
+        "level": "Boutique Hotelier",
+        "n": 11520,
+        "rel_lift": 0.341467,
+        "abs_lift": 0.029928,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 3e-06,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "partner_segment",
+        "level": "First-Time Host",
+        "n": 23751,
+        "rel_lift": 0.548086,
+        "abs_lift": 0.028444,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "partner_segment",
+        "level": "Individual Vacation Rental Host",
+        "n": 28261,
+        "rel_lift": 0.365515,
+        "abs_lift": 0.024981,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "partner_segment",
+        "level": "Multi-Property Manager",
+        "n": 14310,
+        "rel_lift": 0.356576,
+        "abs_lift": 0.028931,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "traffic_source",
+        "level": "Email Referral",
+        "n": 19010,
+        "rel_lift": 0.299964,
+        "abs_lift": 0.029556,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "traffic_source",
+        "level": "Organic SEO",
+        "n": 32408,
+        "rel_lift": 0.494328,
+        "abs_lift": 0.026463,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "traffic_source",
+        "level": "Paid Search Partner Ads",
+        "n": 30335,
+        "rel_lift": 0.439185,
+        "abs_lift": 0.021367,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "cta_clicked",
+        "slice": "traffic_source",
+        "level": "Retargeting",
+        "n": 13247,
+        "rel_lift": 0.332175,
+        "abs_lift": 0.034419,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "ALL",
+        "level": "all",
+        "n": 95000,
+        "rel_lift": 0.321505,
+        "abs_lift": 0.013181,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "viewport_height_px",
+        "level": "667",
+        "n": 20753,
+        "rel_lift": -0.060996,
+        "abs_lift": -0.002353,
+        "p_value": 0.371764,
+        "p_bh": 0.389056,
+        "p_holm": 1.0,
+        "reject_bh": false,
+        "reject_holm": false
+      },
+      {
+        "metric": "registration_started",
+        "slice": "viewport_height_px",
+        "level": "844",
+        "n": 45602,
+        "rel_lift": 0.417206,
+        "abs_lift": 0.017249,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "viewport_height_px",
+        "level": "932",
+        "n": 28645,
+        "rel_lift": 0.424789,
+        "abs_lift": 0.01793,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "mobile_os",
+        "level": "Android",
+        "n": 42538,
+        "rel_lift": 0.286732,
+        "abs_lift": 0.011782,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "mobile_os",
+        "level": "iOS",
+        "n": 52462,
+        "rel_lift": 0.349835,
+        "abs_lift": 0.014317,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "partner_segment",
+        "level": "B&B / Guesthouse Owner",
+        "n": 17158,
+        "rel_lift": 0.283337,
+        "abs_lift": 0.010705,
+        "p_value": 0.000563,
+        "p_bh": 0.000767,
+        "p_holm": 0.007316,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "partner_segment",
+        "level": "Boutique Hotelier",
+        "n": 11520,
+        "rel_lift": 0.292024,
+        "abs_lift": 0.015518,
+        "p_value": 0.000495,
+        "p_bh": 0.000696,
+        "p_holm": 0.006926,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "partner_segment",
+        "level": "First-Time Host",
+        "n": 23751,
+        "rel_lift": 0.484245,
+        "abs_lift": 0.014907,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "partner_segment",
+        "level": "Individual Vacation Rental Host",
+        "n": 28261,
+        "rel_lift": 0.292149,
+        "abs_lift": 0.011584,
+        "p_value": 3e-06,
+        "p_bh": 5e-06,
+        "p_holm": 6.2e-05,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "partner_segment",
+        "level": "Multi-Property Manager",
+        "n": 14310,
+        "rel_lift": 0.264396,
+        "abs_lift": 0.014475,
+        "p_value": 0.000333,
+        "p_bh": 0.000499,
+        "p_holm": 0.00532,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "traffic_source",
+        "level": "Email Referral",
+        "n": 19010,
+        "rel_lift": 0.21131,
+        "abs_lift": 0.012803,
+        "p_value": 0.000414,
+        "p_bh": 0.000601,
+        "p_holm": 0.006212,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "traffic_source",
+        "level": "Organic SEO",
+        "n": 32408,
+        "rel_lift": 0.469615,
+        "abs_lift": 0.015009,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 0.0,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "traffic_source",
+        "level": "Paid Search Partner Ads",
+        "n": 30335,
+        "rel_lift": 0.342827,
+        "abs_lift": 0.009789,
+        "p_value": 2e-06,
+        "p_bh": 4e-06,
+        "p_holm": 4.8e-05,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "registration_started",
+        "slice": "traffic_source",
+        "level": "Retargeting",
+        "n": 13247,
+        "rel_lift": 0.274101,
+        "abs_lift": 0.017366,
+        "p_value": 0.000112,
+        "p_bh": 0.000186,
+        "p_holm": 0.002196,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "ALL",
+        "level": "all",
+        "n": 95000,
+        "rel_lift": 0.304023,
+        "abs_lift": 0.004405,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 3e-06,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "viewport_height_px",
+        "level": "667",
+        "n": 20753,
+        "rel_lift": 0.034114,
+        "abs_lift": 0.000467,
+        "p_value": 0.774026,
+        "p_bh": 0.791617,
+        "p_holm": 1.0,
+        "reject_bh": false,
+        "reject_holm": false
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "viewport_height_px",
+        "level": "844",
+        "n": 45602,
+        "rel_lift": 0.45408,
+        "abs_lift": 0.006378,
+        "p_value": 0.0,
+        "p_bh": 0.0,
+        "p_holm": 4e-06,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "viewport_height_px",
+        "level": "932",
+        "n": 28645,
+        "rel_lift": 0.260418,
+        "abs_lift": 0.004108,
+        "p_value": 0.008626,
+        "p_bh": 0.009953,
+        "p_holm": 0.060379,
+        "reject_bh": true,
+        "reject_holm": false
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "mobile_os",
+        "level": "Android",
+        "n": 42538,
+        "rel_lift": 0.343365,
+        "abs_lift": 0.004724,
+        "p_value": 0.00011,
+        "p_bh": 0.000186,
+        "p_holm": 0.002196,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "mobile_os",
+        "level": "iOS",
+        "n": 52462,
+        "rel_lift": 0.274977,
+        "abs_lift": 0.004146,
+        "p_value": 0.000255,
+        "p_bh": 0.000396,
+        "p_holm": 0.004338,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "partner_segment",
+        "level": "B&B / Guesthouse Owner",
+        "n": 17158,
+        "rel_lift": 0.533151,
+        "abs_lift": 0.006464,
+        "p_value": 0.000583,
+        "p_bh": 0.000772,
+        "p_holm": 0.007316,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "partner_segment",
+        "level": "Boutique Hotelier",
+        "n": 11520,
+        "rel_lift": 0.396379,
+        "abs_lift": 0.00848,
+        "p_value": 0.003964,
+        "p_bh": 0.004956,
+        "p_holm": 0.039645,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "partner_segment",
+        "level": "First-Time Host",
+        "n": 23751,
+        "rel_lift": 0.353073,
+        "abs_lift": 0.003564,
+        "p_value": 0.011237,
+        "p_bh": 0.012333,
+        "p_holm": 0.060379,
+        "reject_bh": true,
+        "reject_holm": false
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "partner_segment",
+        "level": "Individual Vacation Rental Host",
+        "n": 28261,
+        "rel_lift": 0.336829,
+        "abs_lift": 0.004356,
+        "p_value": 0.002684,
+        "p_bh": 0.003451,
+        "p_holm": 0.029521,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "partner_segment",
+        "level": "Multi-Property Manager",
+        "n": 14310,
+        "rel_lift": 0.006169,
+        "abs_lift": 0.000137,
+        "p_value": 0.955777,
+        "p_bh": 0.955777,
+        "p_holm": 1.0,
+        "reject_bh": false,
+        "reject_holm": false
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "traffic_source",
+        "level": "Email Referral",
+        "n": 19010,
+        "rel_lift": 0.134538,
+        "abs_lift": 0.002905,
+        "p_value": 0.181919,
+        "p_bh": 0.194913,
+        "p_holm": 0.727677,
+        "reject_bh": false,
+        "reject_holm": false
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "traffic_source",
+        "level": "Organic SEO",
+        "n": 32408,
+        "rel_lift": 0.304113,
+        "abs_lift": 0.003757,
+        "p_value": 0.004293,
+        "p_bh": 0.005222,
+        "p_holm": 0.039645,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "traffic_source",
+        "level": "Paid Search Partner Ads",
+        "n": 30335,
+        "rel_lift": 0.515373,
+        "abs_lift": 0.004665,
+        "p_value": 0.00013,
+        "p_bh": 0.00021,
+        "p_holm": 0.002349,
+        "reject_bh": true,
+        "reject_holm": true
+      },
+      {
+        "metric": "lower_funnel_completed",
+        "slice": "traffic_source",
+        "level": "Retargeting",
+        "n": 13247,
+        "rel_lift": 0.351019,
+        "abs_lift": 0.00768,
+        "p_value": 0.005261,
+        "p_bh": 0.00623,
+        "p_holm": 0.042086,
+        "reject_bh": true,
+        "reject_holm": true
+      }
+    ]
+  },
+  "bayesian": {
+    "registration_started": {
+      "prob_treatment_beats_control": 1.0,
+      "expected_loss_choose_treatment": 0.0,
+      "expected_loss_choose_control": 0.013181046582758427,
+      "mean_abs_lift": 0.013181046582758427,
+      "mean_rel_lift": 0.3220008611679077,
+      "hdi95_abs_lift": [
+        0.010461434721946716,
+        0.015875328332185745
+      ],
+      "hdi95_rel_lift": [
+        0.24744589626789093,
+        0.3993861675262451
+      ],
+      "control_rate_mean": 0.04101771116256714,
+      "treatment_rate_mean": 0.05419875681400299,
+      "hdi95_control": [
+        0.039248026907444,
+        0.0428137332201004
+      ],
+      "hdi95_treatment": [
+        0.05217253416776657,
+        0.056246280670166016
+      ],
+      "n_draws": 2000000
+    },
+    "lower_funnel_completed": {
+      "prob_treatment_beats_control": 1.0,
+      "expected_loss_choose_treatment": 0.0,
+      "expected_loss_choose_control": 0.0044036004692316055,
+      "mean_abs_lift": 0.0044036004692316055,
+      "mean_rel_lift": 0.30536794662475586,
+      "hdi95_abs_lift": [
+        0.002778070978820324,
+        0.006031831726431847
+      ],
+      "hdi95_rel_lift": [
+        0.1782158613204956,
+        0.434488445520401
+      ],
+      "control_rate_mean": 0.014509474858641624,
+      "treatment_rate_mean": 0.01891307346522808,
+      "hdi95_control": [
+        0.013434852473437786,
+        0.015585456043481827
+      ],
+      "hdi95_treatment": [
+        0.017693115398287773,
+        0.020140869542956352
+      ],
+      "n_draws": 2000000
+    }
+  },
+  "hierarchical_bayes": {
+    "n_buckets": 30,
+    "registration_started": {
+      "method": "pyro_svi",
+      "final_loss": 18076.942728161812,
+      "buckets": [
+        {
+          "bucket": "Boutique Hotelier | iOS | 844",
+          "n": 3060,
+          "lift_mean": 0.022193677723407745,
+          "lift_sd": 0.005012884736061096,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Multi-Property Manager | Android | 844",
+          "n": 3103,
+          "lift_mean": 0.02174074575304985,
+          "lift_sd": 0.0058367084711790085,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Boutique Hotelier | Android | 932",
+          "n": 1616,
+          "lift_mean": 0.020359816029667854,
+          "lift_sd": 0.008002342656254768,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Multi-Property Manager | iOS | 932",
+          "n": 2457,
+          "lift_mean": 0.020071670413017273,
+          "lift_sd": 0.00499667227268219,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Multi-Property Manager | iOS | 844",
+          "n": 3655,
+          "lift_mean": 0.0200442336499691,
+          "lift_sd": 0.006260117050260305,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "First-Time Host | iOS | 932",
+          "n": 3987,
+          "lift_mean": 0.018568234518170357,
+          "lift_sd": 0.003983448259532452,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Boutique Hotelier | iOS | 932",
+          "n": 1878,
+          "lift_mean": 0.01718120463192463,
+          "lift_sd": 0.005882070865482092,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | Android | 932",
+          "n": 3775,
+          "lift_mean": 0.01716349646449089,
+          "lift_sd": 0.004352970980107784,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | Android | 844",
+          "n": 6141,
+          "lift_mean": 0.017163267359137535,
+          "lift_sd": 0.004160131793469191,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "First-Time Host | iOS | 844",
+          "n": 6384,
+          "lift_mean": 0.016849813982844353,
+          "lift_sd": 0.0042843203991651535,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Multi-Property Manager | Android | 932",
+          "n": 1949,
+          "lift_mean": 0.01624777354300022,
+          "lift_sd": 0.006061737425625324,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Boutique Hotelier | iOS | 667",
+          "n": 1363,
+          "lift_mean": 0.015372203662991524,
+          "lift_sd": 0.0072607481852173805,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "First-Time Host | Android | 932",
+          "n": 3150,
+          "lift_mean": 0.01476763654500246,
+          "lift_sd": 0.005108028184622526,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Boutique Hotelier | Android | 844",
+          "n": 2481,
+          "lift_mean": 0.013878138735890388,
+          "lift_sd": 0.005691783037036657,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | iOS | 844",
+          "n": 4536,
+          "lift_mean": 0.013817478902637959,
+          "lift_sd": 0.003737174440175295,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | iOS | 844",
+          "n": 7461,
+          "lift_mean": 0.013635432347655296,
+          "lift_sd": 0.0036571749951690435,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | iOS | 932",
+          "n": 4722,
+          "lift_mean": 0.011018352583050728,
+          "lift_sd": 0.003915885929018259,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | Android | 932",
+          "n": 2239,
+          "lift_mean": 0.010175473056733608,
+          "lift_sd": 0.006549094337970018,
+          "prob_lift_positive": 0.9549999833106995
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | Android | 844",
+          "n": 3697,
+          "lift_mean": 0.00965170655399561,
+          "lift_sd": 0.004336607176810503,
+          "prob_lift_positive": 0.9899999499320984
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | iOS | 932",
+          "n": 2872,
+          "lift_mean": 0.0092915715649724,
+          "lift_sd": 0.004593877587467432,
+          "prob_lift_positive": 0.9749999642372131
+        },
+        {
+          "bucket": "First-Time Host | Android | 844",
+          "n": 5084,
+          "lift_mean": 0.009243697859346867,
+          "lift_sd": 0.0035849278792738914,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | iOS | 667",
+          "n": 2092,
+          "lift_mean": 0.009001240134239197,
+          "lift_sd": 0.004252868238836527,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "Multi-Property Manager | Android | 667",
+          "n": 1408,
+          "lift_mean": 0.008610447868704796,
+          "lift_sd": 0.005701250396668911,
+          "prob_lift_positive": 0.9350000023841858
+        },
+        {
+          "bucket": "Boutique Hotelier | Android | 667",
+          "n": 1122,
+          "lift_mean": 0.007477901875972748,
+          "lift_sd": 0.005812366958707571,
+          "prob_lift_positive": 0.9149999618530273
+        },
+        {
+          "bucket": "Multi-Property Manager | iOS | 667",
+          "n": 1738,
+          "lift_mean": 0.00743136228993535,
+          "lift_sd": 0.00558807048946619,
+          "prob_lift_positive": 0.9099999666213989
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | Android | 667",
+          "n": 1722,
+          "lift_mean": 0.006463777739554644,
+          "lift_sd": 0.003464865032583475,
+          "prob_lift_positive": 0.9699999690055847
+        },
+        {
+          "bucket": "First-Time Host | iOS | 667",
+          "n": 2891,
+          "lift_mean": 0.005234675947576761,
+          "lift_sd": 0.002988239750266075,
+          "prob_lift_positive": 0.9699999690055847
+        },
+        {
+          "bucket": "First-Time Host | Android | 667",
+          "n": 2255,
+          "lift_mean": 0.004898327402770519,
+          "lift_sd": 0.0041226609610021114,
+          "prob_lift_positive": 0.9099999666213989
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | Android | 667",
+          "n": 2796,
+          "lift_mean": 0.004161615390330553,
+          "lift_sd": 0.002951703267171979,
+          "prob_lift_positive": 0.9149999618530273
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | iOS | 667",
+          "n": 3366,
+          "lift_mean": 0.0017070685280486941,
+          "lift_sd": 0.0038206002209335566,
+          "prob_lift_positive": 0.675000011920929
+        }
+      ],
+      "n_buckets_prob_positive_gt_95": 24,
+      "compact_mean_lift": 0.007035862084012479,
+      "noncompact_mean_lift": 0.015653171110898256
+    },
+    "lower_funnel_completed": {
+      "method": "pyro_svi",
+      "final_loss": 8032.674625456333,
+      "buckets": [
+        {
+          "bucket": "Boutique Hotelier | Android | 932",
+          "n": 1616,
+          "lift_mean": 0.009215322323143482,
+          "lift_sd": 0.0040885042399168015,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Boutique Hotelier | iOS | 844",
+          "n": 3060,
+          "lift_mean": 0.0080925477668643,
+          "lift_sd": 0.0025410179514437914,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Boutique Hotelier | iOS | 667",
+          "n": 1363,
+          "lift_mean": 0.007902503944933414,
+          "lift_sd": 0.0036359524819999933,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "Boutique Hotelier | iOS | 932",
+          "n": 1878,
+          "lift_mean": 0.006989412009716034,
+          "lift_sd": 0.0028754554223269224,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "Multi-Property Manager | iOS | 844",
+          "n": 3655,
+          "lift_mean": 0.006137038115411997,
+          "lift_sd": 0.003117876360192895,
+          "prob_lift_positive": 0.9899999499320984
+        },
+        {
+          "bucket": "Multi-Property Manager | Android | 844",
+          "n": 3103,
+          "lift_mean": 0.006019058637320995,
+          "lift_sd": 0.002642354229465127,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "Multi-Property Manager | iOS | 932",
+          "n": 2457,
+          "lift_mean": 0.005576344672590494,
+          "lift_sd": 0.0022630325984209776,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | Android | 932",
+          "n": 3775,
+          "lift_mean": 0.005378363188356161,
+          "lift_sd": 0.0018170000985264778,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Boutique Hotelier | Android | 844",
+          "n": 2481,
+          "lift_mean": 0.005319143645465374,
+          "lift_sd": 0.0029241687152534723,
+          "prob_lift_positive": 0.9899999499320984
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | Android | 844",
+          "n": 3697,
+          "lift_mean": 0.005149411968886852,
+          "lift_sd": 0.002119542798027396,
+          "prob_lift_positive": 0.9899999499320984
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | Android | 932",
+          "n": 2239,
+          "lift_mean": 0.004901702981442213,
+          "lift_sd": 0.0030799454543739557,
+          "prob_lift_positive": 0.9799999594688416
+        },
+        {
+          "bucket": "First-Time Host | iOS | 844",
+          "n": 6384,
+          "lift_mean": 0.004840510431677103,
+          "lift_sd": 0.0018886493053287268,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | iOS | 844",
+          "n": 4536,
+          "lift_mean": 0.004599454812705517,
+          "lift_sd": 0.0017866822890937328,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | Android | 844",
+          "n": 6141,
+          "lift_mean": 0.004450853914022446,
+          "lift_sd": 0.0018940743757411838,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | iOS | 844",
+          "n": 7461,
+          "lift_mean": 0.004367573652416468,
+          "lift_sd": 0.0017788844415917993,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | Android | 667",
+          "n": 1722,
+          "lift_mean": 0.004324946086853743,
+          "lift_sd": 0.0018513440154492855,
+          "prob_lift_positive": 1.0
+        },
+        {
+          "bucket": "Multi-Property Manager | Android | 667",
+          "n": 1408,
+          "lift_mean": 0.0041540032252669334,
+          "lift_sd": 0.0024193853605538607,
+          "prob_lift_positive": 0.9699999690055847
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | iOS | 667",
+          "n": 2092,
+          "lift_mean": 0.004071378149092197,
+          "lift_sd": 0.0020574673544615507,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "Boutique Hotelier | Android | 667",
+          "n": 1122,
+          "lift_mean": 0.003979546949267387,
+          "lift_sd": 0.0024223525542765856,
+          "prob_lift_positive": 0.98499995470047
+        },
+        {
+          "bucket": "First-Time Host | iOS | 932",
+          "n": 3987,
+          "lift_mean": 0.003914616536349058,
+          "lift_sd": 0.001642004819586873,
+          "prob_lift_positive": 0.9950000047683716
+        },
+        {
+          "bucket": "Multi-Property Manager | iOS | 667",
+          "n": 1738,
+          "lift_mean": 0.003756480058655143,
+          "lift_sd": 0.002872579963877797,
+          "prob_lift_positive": 0.9149999618530273
+        },
+        {
+          "bucket": "First-Time Host | Android | 932",
+          "n": 3150,
+          "lift_mean": 0.003595846239477396,
+          "lift_sd": 0.00194452702999115,
+          "prob_lift_positive": 0.9649999737739563
+        },
+        {
+          "bucket": "Multi-Property Manager | Android | 932",
+          "n": 1949,
+          "lift_mean": 0.00331288855522871,
+          "lift_sd": 0.0027383286505937576,
+          "prob_lift_positive": 0.8949999809265137
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | iOS | 667",
+          "n": 3366,
+          "lift_mean": 0.003104903269559145,
+          "lift_sd": 0.0020055370405316353,
+          "prob_lift_positive": 0.9249999523162842
+        },
+        {
+          "bucket": "B&B / Guesthouse Owner | iOS | 932",
+          "n": 2872,
+          "lift_mean": 0.003036753972992301,
+          "lift_sd": 0.0019648990128189325,
+          "prob_lift_positive": 0.9300000071525574
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | Android | 667",
+          "n": 2796,
+          "lift_mean": 0.002485484816133976,
+          "lift_sd": 0.001186067471280694,
+          "prob_lift_positive": 0.9899999499320984
+        },
+        {
+          "bucket": "First-Time Host | Android | 844",
+          "n": 5084,
+          "lift_mean": 0.002241066424176097,
+          "lift_sd": 0.0013907887041568756,
+          "prob_lift_positive": 0.9649999737739563
+        },
+        {
+          "bucket": "Individual Vacation Rental Host | iOS | 932",
+          "n": 4722,
+          "lift_mean": 0.0021318623330444098,
+          "lift_sd": 0.0017542882123962045,
+          "prob_lift_positive": 0.9149999618530273
+        },
+        {
+          "bucket": "First-Time Host | iOS | 667",
+          "n": 2891,
+          "lift_mean": 0.0018898930866271257,
+          "lift_sd": 0.0012492461828514934,
+          "prob_lift_positive": 0.9399999976158142
+        },
+        {
+          "bucket": "First-Time Host | Android | 667",
+          "n": 2255,
+          "lift_mean": 0.0016550050349906087,
+          "lift_sd": 0.0017252088291570544,
+          "prob_lift_positive": 0.8149999976158142
+        }
+      ],
+      "n_buckets_prob_positive_gt_95": 23,
+      "compact_mean_lift": 0.0037324144621379675,
+      "noncompact_mean_lift": 0.00496348860906437
+    }
+  },
+  "survival": {
+    "hazard_ratio_by_bin": [
+      1.0039124488830566,
+      0.9908719062805176,
+      0.8148214817047119,
+      1.375259280204773,
+      1.6931822299957275,
+      1.8402003049850464,
+      2.072382926940918,
+      2.84220027923584,
+      2.459429979324341,
+      2.7096662521362305,
+      3.301090955734253,
+      2.4965100288391113,
+      2.132018566131592,
+      2.180976152420044,
+      2.645908832550049,
+      1.6645987033843994,
+      2.037766933441162,
+      1.69402015209198,
+      1.2786518335342407,
+      1.4978357553482056
+    ],
+    "mean_hazard_ratio_0_50": 1.7801926136016846,
+    "mean_hazard_ratio_50_85": 2.351267099380493,
+    "control_hazard_0_50": 0.0068803376217102625,
+    "control_hazard_50_85": 0.0021614584787748026,
+    "treatment_hazard_50_85": 0.0052500913764631845,
+    "control_hazard_drop_past_50": true,
+    "treatment_vs_control_late_hazard_ratio": 2.428957774585213,
+    "cox": {
+      "treatment_log_hr": 0.39663565158843994,
+      "treatment_hr": 1.4868141412734985,
+      "intent_log_hr": 4.676671504974365,
+      "lifelines_treatment_log_hr": 0.43880963780460136
+    }
+  },
+  "bandits": {
+    "policies": {
+      "thompson": {
+        "total_regret": 120.33609771728516,
+        "mean_reward": 0.04748184233903885,
+        "mean_expected_reward": 0.047672420740127563,
+        "arm_share_compact": [
+          0.5080004930496216,
+          0.08138597756624222,
+          0.4106135666370392
+        ],
+        "arm_share_non_compact": [
+          0.3368249833583832,
+          0.32558363676071167,
+          0.33759140968322754
+        ],
+        "last_half_mean_regret_per_round": 0.002706617582589388
+      },
+      "linucb": {
+        "total_regret": 148.7882080078125,
+        "mean_reward": 0.04653364047408104,
+        "mean_expected_reward": 0.046961117535829544,
+        "arm_share_compact": [
+          0.2819155156612396,
+          0.13848279416561127,
+          0.5796017050743103
+        ],
+        "arm_share_non_compact": [
+          0.38648486137390137,
+          0.390093594789505,
+          0.2234215885400772
+        ],
+        "last_half_mean_regret_per_round": 0.0030253371223807335
+      },
+      "neural": {
+        "total_regret": 145.2279052734375,
+        "mean_reward": 0.04684699326753616,
+        "mean_expected_reward": 0.047050125896930695,
+        "arm_share_compact": [
+          0.18038448691368103,
+          0.09669621288776398,
+          0.7229193449020386
+        ],
+        "arm_share_non_compact": [
+          0.18525852262973785,
+          0.368952214717865,
+          0.44578930735588074
+        ],
+        "last_half_mean_regret_per_round": 0.0029081653337925673
+      },
+      "uniform": {
+        "total_regret": 335.90972900390625,
+        "mean_reward": 0.04214569553732872,
+        "mean_expected_reward": 0.0422830805182457,
+        "arm_share_compact": [
+          0.32761597633361816,
+          0.34004834294319153,
+          0.3323356807231903
+        ],
+        "arm_share_non_compact": [
+          0.3348449468612671,
+          0.33589884638786316,
+          0.32925623655319214
+        ],
+        "last_half_mean_regret_per_round": 0.00841603521257639
+      },
+      "always_sticky": {
+        "total_regret": 317.0530700683594,
+        "mean_reward": 0.04186584800481796,
+        "mean_expected_reward": 0.04275449737906456,
+        "arm_share_compact": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "arm_share_non_compact": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "last_half_mean_regret_per_round": 0.007790247909724712
+      },
+      "oracle_arm_share_compact": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "oracle_arm_share_non_compact": [
+        0.0,
+        0.5525181293487549,
+        0.4474819004535675
+      ]
+    },
+    "oracle_mean_expected_reward": 0.050680819898843765,
+    "n_rounds": 40000,
+    "fitted_linucb_arm_share_compact": [
+      0.34240832650701103,
+      0.0,
+      0.657591673492989
+    ],
+    "fitted_linucb_arm_share_non_compact": [
+      0.05293143157299285,
+      0.3750185192667717,
+      0.5720500491602354
+    ],
+    "policy_path": "D:\\Ramakrishna_D\\Python\\GitProjects\\AB-Testing\\Booking-Engine _and_Funnel-Optimization\\Mobile-Sticky-CTA-Bar\\outputs\\models\\bandit_policy.pt"
+  },
+  "meta_learners": {
+    "base_learner": "xgboost",
+    "registration_started": {
+      "outcome": "registration_started",
+      "true_ate": 0.012258172035217285,
+      "baseline_rmse_constant_ate": 0.02476705238223076,
+      "oracle_qini_coefficient": 503.9268079737383,
+      "metrics": {
+        "s": {
+          "rmse_vs_true_cate": 0.017901213759710436,
+          "rank_corr_vs_true_cate": 0.6696056129523706,
+          "compact_sign_accuracy": 0.1438346263190864,
+          "compact_mean_cate": 0.0024882728964430757,
+          "noncompact_mean_cate": 0.01487398675959763,
+          "mean_cate": 0.012168294972207666,
+          "auuc": 1033.8334705877744,
+          "qini_coefficient": 407.7331589179473
+        },
+        "t": {
+          "rmse_vs_true_cate": 0.027070804415251982,
+          "rank_corr_vs_true_cate": 0.5513024391680791,
+          "compact_sign_accuracy": 0.4762684913024623,
+          "compact_mean_cate": -0.0021997168725669584,
+          "noncompact_mean_cate": 0.017884094407944005,
+          "mean_cate": 0.013496732981581437,
+          "auuc": 958.9841671765115,
+          "qini_coefficient": 332.8838555066844
+        },
+        "x": {
+          "rmse_vs_true_cate": 0.021610023554012463,
+          "rank_corr_vs_true_cate": 0.6927751678592634,
+          "compact_sign_accuracy": 0.6938755842528791,
+          "compact_mean_cate": 7.214391644973304e-05,
+          "noncompact_mean_cate": 0.017259783165164015,
+          "mean_cate": 0.01350509814065278,
+          "auuc": 998.667525097258,
+          "qini_coefficient": 372.56721342743094
+        },
+        "r": {
+          "rmse_vs_true_cate": 0.023612270610164018,
+          "rank_corr_vs_true_cate": 0.6273005383960756,
+          "compact_sign_accuracy": 0.7044282754300583,
+          "compact_mean_cate": 0.0007841499442089145,
+          "noncompact_mean_cate": 0.01714415460717744,
+          "mean_cate": 0.013570268535908115,
+          "auuc": 989.7834619124975,
+          "qini_coefficient": 363.6831502426704
+        }
+      }
+    },
+    "lower_funnel_completed": {
+      "outcome": "lower_funnel_completed",
+      "true_ate": 0.0044318088330328465,
+      "baseline_rmse_constant_ate": 0.010440651327371597,
+      "oracle_qini_coefficient": 172.85544462710715,
+      "metrics": {
+        "s": {
+          "rmse_vs_true_cate": 0.008777675868085708,
+          "rank_corr_vs_true_cate": 0.5808964849808727,
+          "compact_sign_accuracy": 0.03647665397773816,
+          "compact_mean_cate": 0.002173389507216341,
+          "noncompact_mean_cate": 0.0043614207690196305,
+          "mean_cate": 0.003883439581901697,
+          "auuc": 327.0064983084046,
+          "qini_coefficient": 117.77718578508757
+        },
+        "t": {
+          "rmse_vs_true_cate": 0.01821305443196572,
+          "rank_corr_vs_true_cate": 0.34887150372436315,
+          "compact_sign_accuracy": 0.3339276249216981,
+          "compact_mean_cate": 0.0008260558414520256,
+          "noncompact_mean_cate": 0.005521524046438502,
+          "mean_cate": 0.00449578666056393,
+          "auuc": 265.47408419906463,
+          "qini_coefficient": 56.244771675747586
+        },
+        "x": {
+          "rmse_vs_true_cate": 0.012654992156124164,
+          "rank_corr_vs_true_cate": 0.459731155983792,
+          "compact_sign_accuracy": 0.3532983183154243,
+          "compact_mean_cate": 0.002209580892329524,
+          "noncompact_mean_cate": 0.005149123631458675,
+          "mean_cate": 0.004506972784457125,
+          "auuc": 275.4448863413118,
+          "qini_coefficient": 66.21557381799477
+        },
+        "r": {
+          "rmse_vs_true_cate": 0.013942167749686808,
+          "rank_corr_vs_true_cate": 0.3873029156353645,
+          "compact_sign_accuracy": 0.33624054353587435,
+          "compact_mean_cate": 0.002418528406311582,
+          "noncompact_mean_cate": 0.005116892995526728,
+          "mean_cate": 0.004527428150053234,
+          "auuc": 284.8518660652596,
+          "qini_coefficient": 75.62255354194258
+        }
+      }
+    }
+  },
+  "dml_forests": {
+    "registration_started": {
+      "outcome": "registration_started",
+      "true_ate": 0.012258172035217285,
+      "baseline_rmse_constant_ate": 0.02476705238223076,
+      "oracle_qini_coefficient": 503.9268079737383,
+      "metrics": {
+        "linear_dml": {
+          "rmse_vs_true_cate": 0.020677259433676428,
+          "rank_corr_vs_true_cate": 0.587516355750495,
+          "compact_sign_accuracy": 0.5504746301739507,
+          "compact_mean_cate": -0.0004567569238563479,
+          "noncompact_mean_cate": 0.01747790179661552,
+          "mean_cate": 0.013560028402658126,
+          "auuc": 1001.9896897885909,
+          "qini_coefficient": 375.88937811876383
+        },
+        "causal_forest": {
+          "rmse_vs_true_cate": 0.022085011852767733,
+          "rank_corr_vs_true_cate": 0.3731704123909767,
+          "compact_sign_accuracy": 0.0482339902664675,
+          "compact_mean_cate": 0.01174777013393932,
+          "noncompact_mean_cate": 0.015261438389819759,
+          "mean_cate": 0.014493868312827266,
+          "auuc": 928.197011618852,
+          "qini_coefficient": 302.0966999490249
+        }
+      }
+    }
+  },
+  "deep_uplift": {
+    "registration_started": {
+      "outcome": "registration_started",
+      "true_ate": 0.012258172035217285,
+      "baseline_rmse_constant_ate": 0.02476705238223076,
+      "oracle_qini_coefficient": 503.9268079737383,
+      "metrics": {
+        "tarnet": {
+          "rmse_vs_true_cate": 0.02146589414661875,
+          "rank_corr_vs_true_cate": 0.6751633495676204,
+          "compact_sign_accuracy": 0.49886763359514286,
+          "compact_mean_cate": -0.0003428464350854372,
+          "noncompact_mean_cate": 0.018548056107361703,
+          "mean_cate": 0.014421288734062699,
+          "auuc": 1019.5424627007872,
+          "qini_coefficient": 393.4421510309601
+        },
+        "dragonnet": {
+          "rmse_vs_true_cate": 0.02167772437891992,
+          "rank_corr_vs_true_cate": 0.6656965156640356,
+          "compact_sign_accuracy": 0.43834626319086395,
+          "compact_mean_cate": 0.0004175420425036451,
+          "noncompact_mean_cate": 0.01908998321687726,
+          "mean_cate": 0.015010939304332255,
+          "auuc": 999.0026267569085,
+          "qini_coefficient": 372.90231508708143
+        }
+      }
+    }
+  }
+}

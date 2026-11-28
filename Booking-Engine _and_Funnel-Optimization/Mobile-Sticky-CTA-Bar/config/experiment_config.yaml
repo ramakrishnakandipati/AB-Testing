@@ -1,0 +1,76 @@
+experiment:
+  name: partner_hub_mobile_sticky_cta
+  platform: AB Tasty
+  hypothesis: >
+    A persistent bottom sticky "List your property" CTA bar on long mobile
+    Partner Hub landing pages reduces scroll fatigue and lifts partner funnel conversion.
+  n_sessions: 95000
+  seed: 42
+  duration_days: 14
+  alpha: 0.05
+  srm_alert_p: 0.001
+  variants:
+    0: "Control (static top & bottom CTAs)"
+    1: "Treatment (persistent bottom sticky CTA bar after 15% scroll)"
+
+arms:   # contextual-bandit policies
+  0: "No sticky bar (static CTA)"
+  1: "Immediate persistent sticky CTA bar"
+  2: "Smart scroll-triggered sticky bar (after 25% scroll / upward scroll)"
+
+funnel_stages:
+  - landing_page_view
+  - scroll_25
+  - scroll_50
+  - scroll_75
+  - scroll_100
+  - cta_clicked
+  - registration_started
+  - property_details_step
+  - lower_funnel_completed
+
+targets:   # marginal per-session rates used to calibrate the generator
+  cta_clicked:            {control: 0.0680, treatment: 0.0945}
+  registration_started:   {control: 0.0410, treatment: 0.0542}
+  lower_funnel_completed: {control: 0.0145, treatment: 0.0189}
+  median_time_to_cta_sec: {control: 48.0, treatment: 29.0}
+
+guardrails:
+  max_misclick_rate_increase_abs: 0.010   # absolute pp increase tolerated
+  max_bounce_rate_increase_abs: 0.010
+  max_cls_increase: 0.02
+  max_latency_increase_ms: 50
+  compact_viewport_px: 680
+
+sequential:
+  n_looks: 14            # one per day
+  mixing_variance: 0.0004
+
+bayesian:
+  n_draws: 2000000
+  prior_alpha: 1.0
+  prior_beta: 1.0
+  svi_steps: 1500
+
+bandits:
+  n_rounds: 40000
+  epsilon_floor: 0.02
+  linucb_alpha: 0.6
+
+causal_ml:
+  cross_fit_folds: 5
+  hte_features:
+    - partner_segment
+    - mobile_os
+    - viewport_height_px
+    - page_length_px
+    - traffic_source
+    - intent_score
+    - pre_exp_engagement_score
+    - historical_partner_leads
+
+gpu:
+  use_gpu: true          # auto-falls back to CPU if CUDA unavailable
+  xgboost_device: cuda
+  catboost_task_type: GPU
+  lightgbm_device: cpu   # LightGBM GPU build is rarely available; CPU is fast enough
