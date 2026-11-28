@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/*.parquet
+outputs/models/
+catboost_info/
+outputs/logs/
+.pytest_cache/

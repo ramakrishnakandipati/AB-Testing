@@ -1,0 +1,89 @@
+experiment:
+  name: thn_predictive_intent_messaging
+  platform: The Hotels Network
+  hypothesis: >
+    Scoring every direct-website session for bounce propensity in real time and serving non-rate-eroding
+    direct-booking incentives (best-price match, complimentary perk, flexible cancellation) only to high-bounce /
+    price-comparing visitors captures incremental direct bookings while holding ADR flat and cutting OTA leakage.
+  n_sessions: 120000
+  seed: 42
+  duration_days: 21
+  alpha: 0.05
+  srm_alert_p: 0.001
+  variants:
+    0: "Control (standard direct booking engine)"
+    1: "Treatment (THN Predictive Intent Messaging, gated by bounce propensity)"
+
+brands: [Abigails_Hotel, SENTIDO_Resorts]
+brand_n: {Abigails_Hotel: 50000, SENTIDO_Resorts: 70000}
+brand_profile:
+  Abigails_Hotel: {label: "Abigail's Hotel (boutique urban luxury)", base_adr: 245.0, nights_mean: 2.4,
+                   margin_rate: 0.62, ota_commission: [0.15, 0.18], perk_cost_usd: 22.0, flex_cost_usd: 4.0}
+  SENTIDO_Resorts: {label: "SENTIDO Hotels & Resorts (leisure resort group)", base_adr: 210.0, nights_mean: 4.6,
+                    margin_rate: 0.58, ota_commission: [0.15, 0.18], perk_cost_usd: 31.0, flex_cost_usd: 6.0}
+
+channels: [OTA_Metasearch_Compare, Paid_Brand_Search, Organic_Direct, Email_CRM, Social_Retargeting]
+channel_mix:                # per brand
+  Abigails_Hotel:  [0.22, 0.20, 0.30, 0.14, 0.14]
+  SENTIDO_Resorts: [0.30, 0.22, 0.22, 0.10, 0.16]
+loyalty: [New_Visitor, Returning_Non_Member, Direct_Club_Member]
+loyalty_mix:
+  Abigails_Hotel:  [0.55, 0.28, 0.17]
+  SENTIDO_Resorts: [0.62, 0.28, 0.10]
+devices: [Mobile_Web, Desktop, Tablet]
+device_mix:
+  Abigails_Hotel:  [0.42, 0.50, 0.08]
+  SENTIDO_Resorts: [0.55, 0.36, 0.09]
+
+messages: [None, Price_Match, Direct_Perk, Flex_Cancel]
+perk_catalog:
+  Price_Match: "Book Direct & Save: Guaranteed Lowest Rate vs. Expedia & Booking.com"
+  Direct_Perk: "Exclusive Direct Perk: Complimentary Breakfast + Early Check-In Included"
+  Flex_Cancel: "Book with Confidence: Free Cancellation up to 48h before arrival"
+
+gate:                       # deployed-v0 trigger score used by the generator (observable telemetry + noise)
+  shown_share_treatment: 0.58
+  noise_sd: 0.55
+
+targets:                    # arm-level (intention-to-treat) calibration targets per brand
+  Abigails_Hotel:  {cvr: [0.0185, 0.0329], adr: [245.10, 246.40], bounce: [0.62, 0.559]}
+  SENTIDO_Resorts: {cvr: [0.0140, 0.0340], adr: [210.20, 211.80], bounce: [0.66, 0.598]}
+
+adr:
+  tost_margin_usd: 2.0       # non-inferiority margin: treatment ADR >= control ADR - 2.00
+  noninferiority_alpha: 0.05
+
+variance_reduction:
+  cupac_folds: 5
+
+propensity:
+  test_size: 0.3
+  calibration_frac: 0.25
+  tau_grid: 60
+  min_gate_share: 0.15
+
+sequential:
+  n_looks: 21
+  mixing_sd_frac: 0.10
+
+bayesian:
+  n_draws: 2000000
+  svi_steps: 1500
+
+bandits:
+  n_rounds: 60000
+  linucb_alpha: 0.5
+
+causal_ml:
+  cross_fit_folds: 5
+  tau_threshold: 0.010
+  sure_thing_p0: 0.03
+
+bootstrap:
+  n_resamples: 5000
+
+gpu:
+  use_gpu: true
+  xgboost_device: cuda
+  catboost_task_type: GPU
+  lightgbm_device: cpu
