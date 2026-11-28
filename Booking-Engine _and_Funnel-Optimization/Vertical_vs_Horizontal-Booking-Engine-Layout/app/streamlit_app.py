@@ -13,6 +13,7 @@ import pandas as pd
 import streamlit as st
 
 from src.data.generator import DEVICES, SEGMENTS, SOURCES
+from src.flow import STAGES, global_metrics, scorecard, trace_example
 from src.inference import DEFAULTS, SCENARIOS, Predictor
 from src.utils.gpu_utils import gpu_info
 from src.visualization import plots as P
@@ -33,6 +34,12 @@ def load_csv(name):
     return pd.read_csv(p) if p.exists() else None
 
 
+@st.cache_data
+def load_sessions():
+    p = ROOT / "output" / "data" / "sessions.parquet"
+    return pd.read_parquet(p) if p.exists() else None
+
+
 @st.cache_resource
 def load_predictor():
     return Predictor()
@@ -50,7 +57,7 @@ f, b = S["frequentist"], S["bayesian"]
 g = gpu_info()
 st.caption(f"{S['n_sessions']:,} sessions · seed {S['seed']} · device: {g.get('device_name', 'CPU')}")
 
-tab1, tab2, tab3, tab4 = st.tabs(["📈 Executive Overview", "🔬 Frequentist · CUPED · Bayesian", "🧠 Causal ML & Policy", "⚡ Live Inference"])
+tab1, tabF, tab2, tab3, tab4 = st.tabs(["📈 Executive Overview", "🧭 End-to-End Flow", "🔬 Frequentist · CUPED · Bayesian", "🧠 Causal ML & Policy", "⚡ Live Inference"])
 
 # ------------------------------------------------------------------------------ tab 1
 with tab1:
@@ -66,6 +73,89 @@ with tab1:
             f"Bayesian P(Vertical > Horizontal) = {b['beta_binomial']['prob_treatment_better']:.1%}.")
     st.plotly_chart(P.fig_funnel(S["funnel"]), use_container_width=True)
     st.caption("Conversion is a rare event (~0.2–0.3%); step-level rates move more clearly than final bookings.")
+
+# ------------------------------------------------------------------------------ flow tab
+with tabF:
+    st.subheader("End-to-end flow: from raw sessions to a layout decision")
+    DF, CELLS, PR = load_sessions(), load_csv("bayes_segment_posteriors.csv"), load_predictor()
+    COMP = load_csv("model_comparison.csv")
+    if DF is None or not PR.ready:
+        st.error("Sessions parquet / models missing — run `python scripts/run_pipeline.py`.")
+    else:
+        G = global_metrics(S, COMP, DF)
+        st.plotly_chart(P.fig_flow(STAGES, G), use_container_width=True)
+        st.caption("Headline experiment-wide metric at each stage. Below, two worked examples are pushed through the same six stages.")
+        names = list(SCENARIOS)
+        cA, cB = st.columns(2)
+        ea = cA.selectbox("Example A", names, 0, key="flow_a")
+        eb = cB.selectbox("Example B", names, 3, key="flow_b")
+        TA, TB = (trace_example(n, SCENARIOS[n], DF, CELLS, PR) for n in (ea, eb))
+        for col, t in ((cA, TA), (cB, TB)):
+            sc = t["scenario"]
+            col.info(f"**{t['name']}** — {sc['device_type']} · {sc['traveler_segment']} · {sc['traffic_source']} · "
+                     f"{'international' if sc['is_international'] else 'domestic'} · "
+                     f"{'returning' if sc['is_returning_guest'] else 'new'} · season {sc['seasonality_index']}")
+
+        def stage_header(i):
+            st.markdown(f"#### {STAGES[i - 1][0]} — {STAGES[i - 1][1]}")
+            st.caption("Experiment-wide: " + " · ".join(f"{k}: **{v}**" for k, v in G[i].items()))
+
+        # 1 data
+        stage_header(1)
+        for col, t in zip(st.columns(2), (TA, TB)):
+            s1 = t["stages"][1]
+            a, b_, c_ = col.columns(3)
+            a.metric("Matching sessions", f"{s1['n']:,}", f"{s1['share']:.1%} of traffic", delta_color="off")
+            b_.metric("CVR Horizontal", f"{s1['cvr_ctrl']:.3%}", f"{s1['conv_ctrl']} bookings", delta_color="off")
+            c_.metric("CVR Vertical", f"{s1['cvr_treat']:.3%}", f"{s1['conv_treat']} bookings", delta_color="off")
+            col.caption(f"Date-selected rate {s1['date_ctrl']:.1%} → {s1['date_treat']:.1%} · checkout-started {s1['checkout_ctrl']:.2%} → {s1['checkout_treat']:.2%}")
+        # 2 frequentist
+        stage_header(2)
+        for col, t in zip(st.columns(2), (TA, TB)):
+            s2 = t["stages"][2]
+            a, b_, c_ = col.columns(3)
+            a.metric("Δ CVR (z-test)", f"{s2['ate'] * 100:+.3f} pp", f"p = {s2['p']:.3f}", delta_color="off")
+            b_.metric("95% CI (pp)", f"[{s2['ci_low'] * 100:.2f}, {s2['ci_high'] * 100:.2f}]")
+            c_.metric("CUPED var. red.", f"{s2['cuped_vr']:.1%}")
+            col.caption(f"Date-selection step: Δ {s2['date_ate'] * 100:+.2f} pp (p = {s2['date_p']:.3f}) — the earlier funnel step is far better powered than bookings.")
+        # 3 bayes
+        stage_header(3)
+        for col, t in zip(st.columns(2), (TA, TB)):
+            s3 = t["stages"][3]
+            a, b_, c_ = col.columns(3)
+            a.metric("P(Vertical > Horizontal)", f"{s3['p_better']:.1%}")
+            b_.metric("Pooled Δ CVR", f"{s3['pooled_diff'] * 100:+.3f} pp", f"raw {s3['raw_diff'] * 100:+.3f}", delta_color="off")
+            c_.metric("Median rel. lift", f"{s3['rel_lift']:+.0%}")
+            col.caption(f"95% credible interval [{s3['lo'] * 100:.2f}, {s3['hi'] * 100:.2f}] pp — hierarchical pooling shrinks noisy raw segment estimates toward the global effect.")
+        # 4 causal
+        stage_header(4)
+        for col, t, k in zip(st.columns(2), (TA, TB), ("a", "b")):
+            s4 = t["stages"][4]
+            a, b_, c_ = col.columns(3)
+            a.metric("Consensus uplift", f"{s4['consensus'] * 100:+.3f} pp")
+            b_.metric("True segment uplift", f"{s4['true_cell'] * 100:+.3f} pp")
+            c_.metric("|error|", f"{s4['abs_err'] * 100:.3f} pp", f"{s4['agree']:.0%} models > 0", delta_color="off")
+            col.plotly_chart(P.fig_family_cate(s4["by_family"], s4["true_cell"], s4["consensus"]), use_container_width=True, key=f"fam_{k}")
+        # 5 decision
+        stage_header(5)
+        for col, t in zip(st.columns(2), (TA, TB)):
+            s5 = t["stages"][5]
+            a, b_ = col.columns(2)
+            a.metric("Recommended layout", s5["layout"].replace("_", " ").title())
+            b_.metric("P(book) H → V", f"{s5['p_h']:.3%} → {s5['p_v']:.3%}")
+            col.caption(f"{s5['verdict']} · expected booking value ${s5['value']:,.0f} · {s5['latency']:.0f} ms")
+        # 6 policy
+        stage_header(6)
+        for col, t in zip(st.columns(2), (TA, TB)):
+            s6 = t["stages"][6]
+            a, b_, c_ = col.columns(3)
+            a.metric("Δ revenue / 1k (est.)", f"${s6['rev_1k_est']:,.0f}")
+            b_.metric("Δ revenue / 1k (truth)", f"${s6['rev_1k_true']:,.0f}")
+            c_.metric("Δ bookings / 1k (est | truth)", f"{s6['bookings_1k_est']:.2f} | {s6['bookings_1k_true']:.2f}")
+        st.markdown("#### Overall scorecard")
+        st.table(scorecard([TA, TB] if ea != eb else [TA], G).set_index("Stage"))
+        st.caption("Honest read: segment-level estimates (stages 2–3) are directionally right but noisy; the per-session CATE (stage 4) cannot beat a "
+                   "constant-effect baseline at a ~0.3% base rate (compare PEHE in stage 4 with the constant-ATE PEHE) — treat stage-5 recommendations as a prior, not a promise.")
 
 # ------------------------------------------------------------------------------ tab 2
 with tab2:

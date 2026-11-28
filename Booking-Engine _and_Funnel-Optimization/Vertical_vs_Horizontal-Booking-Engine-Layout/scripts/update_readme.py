@@ -79,6 +79,35 @@ def metrics_md():
     return "\n".join(out)
 
 
+def flow_md():
+    """Worked end-to-end examples (same logic as the Streamlit 'End-to-End Flow' tab)."""
+    from src.flow import STAGES, global_metrics, scorecard, trace_example
+    from src.inference import SCENARIOS, Predictor
+
+    df = pd.read_parquet(ROOT / "output/data/sessions.parquet")
+    cells = pd.read_csv(MET / "bayes_segment_posteriors.csv")
+    comp = pd.read_csv(MET / "model_comparison.csv")
+    s = json.loads((MET / "evaluation_summary.json").read_text())
+    pr = Predictor()
+    names = list(SCENARIOS)
+    traces = [trace_example(n, SCENARIOS[n], df, cells, pr) for n in names]
+    g = global_metrics(s, comp, df)
+    sc = scorecard(traces, g)
+    cols = list(sc.columns)
+    out = ["Each example below is pushed through the same six stages (the **End-to-End Flow** tab in the Streamlit app). "
+           "Segment = same device × traveler type; *truth* comes from the data-generating process.", "",
+           "```mermaid", "flowchart LR"]
+    for i, (t, d) in enumerate(STAGES, 1):
+        out.append(f'  n{i}["{t}<br/>{d}"]' + (f" --> n{i + 1}" if i < len(STAGES) else ""))
+    out += ["```", "", "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    for _, r in sc.iterrows():
+        out.append("| " + " | ".join(str(r[c]).replace("|", "/") for c in cols) + " |")
+    out += ["", "_Reading the scorecard:_ the segment-level z-tests (stage 2) are mostly not significant on their own; hierarchical Bayes (stage 3) "
+            "pools them and is directionally right; stage-4 per-segment uplift errors are of the same size as the effect itself, so the "
+            "decision/policy values (stages 5–6) are indicative, not precise."]
+    return "\n".join(out)
+
+
 def gallery(folder):
     files = sorted(folder.glob("*.png"))
     return "\n\n".join(f"**{f.stem.replace('_', ' ').title()}**\n\n![{f.stem}](output/{folder.name}/{f.name})" for f in files) or "_not generated yet_"
@@ -89,6 +118,8 @@ def main():
     t = inject(t, "MERMAID", MERMAID)
     if (MET / "evaluation_summary.json").exists():
         t = inject(t, "METRICS", metrics_md())
+    if (ROOT / "output/data/sessions.parquet").exists() and (MET / "bayes_segment_posteriors.csv").exists():
+        t = inject(t, "FLOW", flow_md())
     t = inject(t, "PLOTS", gallery(PLOTS))
     t = inject(t, "SCREENSHOTS", gallery(SHOTS))
     README.write_text(t, encoding="utf-8")

@@ -87,6 +87,40 @@ flowchart LR
 | Personalised routing | 96% | 1141 | 830 | 1.04 |
 <!-- METRICS_END -->
 
+## End-to-end flow (worked examples)
+
+<!-- FLOW_START -->
+Each example below is pushed through the same six stages (the **End-to-End Flow** tab in the Streamlit app). Segment = same device × traveler type; *truth* comes from the data-generating process.
+
+```mermaid
+flowchart LR
+  n1["1 · Data<br/>Sessions that look like this visitor"] --> n2
+  n2["2 · Frequentist<br/>Z-test + CUPED inside the segment"] --> n3
+  n3["3 · Bayesian<br/>Hierarchical partial pooling (Device × Traveler)"] --> n4
+  n4["4 · Causal CATE<br/>19 learners → consensus uplift vs ground truth"] --> n5
+  n5["5 · Decision<br/>Layout recommendation + expected conversion"] --> n6
+  n6["6 · Policy value<br/>Business impact of acting on the decision"]
+```
+
+| Stage | Metric | Mobile family, peak season | International group on tablet | Couple weekend, organic desktop | Returning desktop corporate booker | Experiment-wide |
+|---|---|---|---|---|---|---|
+| 1 · Data | Segment sessions | 12,311 | 968 | 8,707 | 5,450 | 75,000 |
+| 1 · Data | CVR Horizontal → Vertical | 0.162% → 0.406% | 0.412% → 0.828% | 0.296% → 0.394% | 0.328% → 0.369% | 0.234% → 0.340% |
+| 2 · Frequentist | Z-test Δ CVR (p) | +0.244 pp (p=0.01) | +0.416 pp (p=0.41) | +0.097 pp (p=0.44) | +0.041 pp (p=0.80) | 0.106 pp (p=0.0068) |
+| 2 · Frequentist | CUPED variance reduction | 0.1% | 0.2% | 0.1% | 0.1% | 0.0% |
+| 3 · Bayesian | P(Vertical > Horizontal) | 97.5% | 99.0% | 94.5% | 97.2% | 99.69% |
+| 3 · Bayesian | Pooled Δ CVR | +0.120 pp | +0.161 pp | +0.101 pp | +0.127 pp | 0.106 pp |
+| 4 · Causal CATE | Consensus uplift | +0.064 pp | +0.153 pp | +0.062 pp | +0.174 pp | +0.097 pp |
+| 4 · Causal CATE | True segment uplift (DGP) | +0.168 pp | +0.105 pp | +0.046 pp | +0.003 pp | — |
+| 4 · Causal CATE | /error/ vs truth | 0.104 pp | 0.048 pp | 0.016 pp | 0.171 pp | PEHE 0.00098 |
+| 5 · Decision | Recommended layout | vertical step by step | vertical step by step | vertical step by step | vertical step by step | 96% → Vertical |
+| 5 · Decision | Matches ground truth? | ✅ matches ground truth | ✅ matches ground truth | ✅ matches ground truth | ⚠️ gain overstated (true effect ≈ 0) | — |
+| 6 · Policy value | Δ revenue / 1k sessions (est) | $964 | $1,362 | $216 | $469 | $1,141 |
+| 6 · Policy value | Δ revenue / 1k sessions (truth) | $1,910 | $1,043 | $266 | $14 | $830 |
+
+_Reading the scorecard:_ the segment-level z-tests (stage 2) are mostly not significant on their own; hierarchical Bayes (stage 3) pools them and is directionally right; stage-4 per-segment uplift errors are of the same size as the effect itself, so the decision/policy values (stages 5–6) are indicative, not precise.
+<!-- FLOW_END -->
+
 ## Plots
 
 <!-- PLOTS_START -->
@@ -146,6 +180,10 @@ flowchart LR
 
 ![streamlit_causal](output/screenshots/streamlit_causal.png)
 
+**Streamlit Flow**
+
+![streamlit_flow](output/screenshots/streamlit_flow.png)
+
 **Streamlit Live**
 
 ![streamlit_live](output/screenshots/streamlit_live.png)
@@ -166,7 +204,7 @@ pip install -r requirements.txt            # install a CUDA build of torch for y
 python scripts/run_pipeline.py             # full run  (--fast = smoke test, --cpu = force CPU, --n 200000 = larger N)
 pytest -q                                  # unit + API tests
 uvicorn src.api.main:app --port 8000       # http://localhost:8000/docs
-streamlit run app/streamlit_app.py         # dashboard
+streamlit run app/streamlit_app.py         # dashboard (tabs: Overview, End-to-End Flow, Stats, Causal ML, Live Inference)
 python scripts/capture_screenshots.py      # Playwright (playwright install chromium)
 python scripts/update_readme.py            # inject tables / diagrams / screenshots here
 ```

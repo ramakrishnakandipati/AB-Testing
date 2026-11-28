@@ -60,10 +60,12 @@ def main():
                 pg.set_content(json_page(f"{method} {path}", json.dumps(body, indent=2) if body else "(none)", r))
                 pg.screenshot(path=OUT / f"{name}.png", full_page=True)
             pg.goto(APP); pg.wait_for_selector("text=Executive Overview", timeout=60000); time.sleep(4)
-            tabs = ["Executive Overview", "Frequentist", "Causal ML", "Live Inference"]
-            files = ["streamlit_overview", "streamlit_stats", "streamlit_causal", "streamlit_live"]
+            tabs = ["Executive Overview", "End-to-End Flow", "Frequentist", "Causal ML", "Live Inference"]
+            files = ["streamlit_overview", "streamlit_flow", "streamlit_stats", "streamlit_causal", "streamlit_live"]
+            heights = {"streamlit_overview": 1300, "streamlit_flow": 3700, "streamlit_stats": 4200, "streamlit_causal": 3300, "streamlit_live": 1500}
             for t, fn in zip(tabs, files):
-                pg.get_by_role("tab", name=t).click(); time.sleep(4)
+                pg.set_viewport_size({"width": 1440, "height": heights[fn]})  # Streamlit scrolls inside its own container
+                pg.get_by_role("tab", name=t).click(); time.sleep(6 if fn == "streamlit_flow" else 4)
                 if fn == "streamlit_live":
                     pg.get_by_role("button", name="Mobile family, peak season").click(); time.sleep(4)
                 pg.screenshot(path=OUT / f"{fn}.png", full_page=True)

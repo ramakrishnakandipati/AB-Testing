@@ -126,6 +126,37 @@ def fig_policy(policy: dict) -> go.Figure:
     return fig
 
 
+def fig_flow(stages: list[tuple[str, str]], glob: dict) -> go.Figure:
+    """Horizontal pipeline diagram: one box per stage with its headline experiment-wide metrics."""
+    n = len(stages)
+    fig = go.Figure()
+    w = 1.0 / n
+    for i, (title, sub) in enumerate(stages):
+        x0, x1 = i * w + 0.006, (i + 1) * w - 0.006
+        fig.add_shape(type="rect", x0=x0, x1=x1, y0=0.05, y1=0.95, line=dict(color=C_TREAT, width=2),
+                      fillcolor="rgba(37,99,235,0.07)", layer="below")
+        items = list(glob[i + 1].items())[:3]
+        txt = f"<b>{title}</b><br><span style='font-size:10px;color:#64748b'>{sub}</span><br><br>" + \
+              "<br>".join(f"<span style='font-size:10px;color:#64748b'>{k}</span><br><b>{v}</b>" for k, v in items)
+        fig.add_annotation(x=(x0 + x1) / 2, y=0.5, text=txt, showarrow=False, align="center", font=dict(size=12))
+        if i < n - 1:
+            fig.add_annotation(x=x1 + 0.006, y=0.5, ax=x1 - 0.012, ay=0.5, xref="x", yref="y", axref="x", ayref="y",
+                               showarrow=True, arrowhead=2, arrowwidth=2, arrowcolor=C_NEUT, text="")
+    fig.update_xaxes(visible=False, range=[0, 1])
+    fig.update_yaxes(visible=False, range=[0, 1])
+    fig.update_layout(height=340, margin=dict(l=5, r=5, t=5, b=5), template="plotly_white")
+    return fig
+
+
+def fig_family_cate(by_family: dict, true_cell: float, consensus: float, title: str = "") -> go.Figure:
+    names = list(by_family) + ["Consensus", "Ground truth"]
+    vals = [v * 100 for v in by_family.values()] + [consensus * 100, true_cell * 100]
+    cols = [C_TREAT] * len(by_family) + ["#16a34a", C_NEUT]
+    fig = go.Figure(go.Bar(x=names, y=vals, marker_color=cols, text=[f"{v:+.3f}" for v in vals], textposition="outside"))
+    fig.update_layout(title=title, yaxis_title="Uplift (pp)", height=300, margin=dict(l=40, r=10, t=30, b=30), template="plotly_white")
+    return fig
+
+
 # ------------------------------------------------------------------ matplotlib PNG export
 def save_all_plots(df, summary, traj, curves, cells, comp, qdf, oof_df, out_dir: Path, best: str, fam: dict):
     import matplotlib
