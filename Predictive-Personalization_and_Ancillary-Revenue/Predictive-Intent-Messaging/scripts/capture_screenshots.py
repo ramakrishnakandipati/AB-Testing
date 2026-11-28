@@ -70,6 +70,28 @@ def streamlit_tab(pg, name: str, path: str, height: int, after=None) -> None:
     pg.screenshot(path=OUT / path, full_page=True)
 
 
+FLOW_MARKS: dict[str, float] = {}
+
+
+def streamlit_flow(pg) -> None:
+    """Capture the tall End-to-End Flow tab, then crop it into overview / Flow A / Flow B images."""
+    from PIL import Image
+    pg.set_viewport_size({"width": 1440, "height": 20000})
+    pg.get_by_role("tab", name="6. End-to-End Flow").click()
+    pg.wait_for_selector("text=Scenario scorecard", timeout=120000)
+    time.sleep(25)                                   # graphviz diagrams render client-side
+    f = OUT / "07_streamlit_flow.png"
+    pg.screenshot(path=f, full_page=True)
+    ys = [pg.get_by_role("heading", name=k).first.bounding_box()["y"] for k in
+          ("Overall experiment metrics", "Flow A", "Flow B")]
+    im = Image.open(f).convert("RGB")
+    cuts = [max(0, int(y) - 20) for y in ys] + [im.height]
+    for n, a, b in zip(["07a_streamlit_flow_overview", "07b_streamlit_flow_a_journeys", "07c_streamlit_flow_b_pipeline"],
+                       cuts[:-1], cuts[1:]):
+        im.crop((0, a, im.width, b)).save(OUT / f"{n}.png")
+    f.unlink()
+
+
 def trim(f: Path) -> None:
     from PIL import Image, ImageChops
     im = Image.open(f).convert("RGB")
@@ -113,6 +135,7 @@ def main() -> None:
             streamlit_tab(pg, "3. Calibration & ADR Non-Inferiority", "04_streamlit_propensity_calibration_adr.png", 1700)
             streamlit_tab(pg, "4. Causal ML, Matrix & Bandits", "05_streamlit_causal_qini_bandit_benchmarks.png", 2300)
             streamlit_tab(pg, "5. Statistics Deep-Dive", "06_streamlit_statistics_deep_dive.png", 1700)
+            streamlit_flow(pg)
             b.close()
         for f in OUT.glob("0*_streamlit_*.png"):
             trim(f)

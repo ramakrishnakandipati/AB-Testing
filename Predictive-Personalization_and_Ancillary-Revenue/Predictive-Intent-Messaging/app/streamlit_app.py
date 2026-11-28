@@ -58,7 +58,7 @@ st.caption("Real-time bounce-propensity scoring serves non-rate-eroding direct-b
            "are about to leave - protecting ADR and recapturing OTA commission. 120,000 simulated sessions: "
            "Abigail's Hotel (50k) and SENTIDO Resorts (70k), 50/50 randomised.")
 tabs = st.tabs(["1. Dual-Brand Executive Readout", "2. Predictive Intent Simulator", "3. Calibration & ADR Non-Inferiority",
-                "4. Causal ML, Matrix & Bandits", "5. Statistics Deep-Dive"])
+                "4. Causal ML, Matrix & Bandits", "5. Statistics Deep-Dive", "6. End-to-End Flow"])
 
 # ======================================================================================================== TAB 1
 with tabs[0]:
@@ -240,3 +240,84 @@ with tabs[4]:
     st.dataframe(mt[["family", "level", "n", "cvr_control", "cvr_treatment", "rel_lift", "p_value", "p_bh", "p_holm"]],
                  hide_index=True)
     st.json(R["sequential"]["aa_type1"])
+
+
+# ======================================================================================================== TAB 6
+def dot_flow(nodes: list[tuple[str, bool]]) -> str:
+    """Graphviz chain; node = (label, ok). Green = reached / healthy, red = miss, leakage or wasted message."""
+    d = ['digraph G { rankdir=LR; node [shape=box, style="rounded,filled", fontname=Helvetica, fontsize=10]; edge [color="#98a2b3"];']
+    for i, (lbl, ok) in enumerate(nodes):
+        d.append(f'n{i} [label="{lbl}", fillcolor="{"#c7f0d2" if ok else "#f8c9c9"}"];')
+        if i:
+            d.append(f"n{i - 1} -> n{i};")
+    return "\n".join(d + ["}"])
+
+
+def wrap(txt: str, w: int = 22) -> str:
+    import textwrap
+    return "\n".join(textwrap.wrap(txt.replace('"', ""), w)[:4])
+
+
+@st.cache_data
+def load_sessions() -> pd.DataFrame:
+    return pd.read_parquet(ROOT / "data" / "sessions.parquet")
+
+
+@st.cache_data
+def run_scenarios() -> list[dict]:
+    from src.flow import SCENARIOS, trace_scenario
+    return [trace_scenario(n, c, load_sessions(), R) for n, c in SCENARIOS.items()]
+
+
+with tabs[5]:
+    from src.flow import global_metrics, journey_steps, pick_journeys, stage_metrics
+    DF = load_sessions()
+    st.header("End-to-end flow")
+    st.markdown("Two flows, each with worked examples. **Flow A** follows individual visitors through the predictive-intent "
+                "funnel, stage by stage, next to the population rate for the same brand x channel. **Flow B** pushes a "
+                "brand x channel scenario through nine analysis stages with the metrics each stage's method produces.")
+    st.subheader("Overall experiment metrics")
+    st.dataframe(pd.DataFrame(global_metrics(R)), hide_index=True, width="stretch")
+    oc = st.columns(5)
+    ab, se = R["brands"]["Abigails_Hotel"], R["brands"]["SENTIDO_Resorts"]
+    oc[0].metric("Abigail's lift", f"{ab['lift']['booking_cvr']['rel']:+.1%}", f"ADR {ab['lift']['adr_usd']['abs']:+.2f} USD")
+    oc[1].metric("SENTIDO lift", f"{se['lift']['booking_cvr']['rel']:+.1%}", f"ADR {se['lift']['adr_usd']['abs']:+.2f} USD")
+    oc[2].metric("Best propensity AUC", f"{R['propensity']['models'][R['propensity']['best_by_auc']]['raw']['roc_auc']:.3f}",
+                 f"tau* {R['propensity']['threshold']['tau_star']:.2f}", delta_color="off")
+    oc[3].metric("OTA commission saved", f"${sum(v['commission_saved_total_usd'] for v in R['incremental_value'].values()) / 1000:.0f}k")
+    pj = R["adr_policy"]["policies"]["joint_propensity_uplift"]
+    oc[4].metric("Joint-policy margin / visitor", f"${pj['margin_per_visitor']:.2f}", f"dADR {pj['delta_adr_vs_control']:+.2f}")
+    st.markdown("**Metrics produced at each analysis stage (whole experiment)**")
+    st.dataframe(pd.DataFrame(stage_metrics(R)), hide_index=True, width="stretch")
+
+    st.subheader("Flow A - visitor journey (6 real sessions)")
+    st.caption("Green = healthy / reached; red = no conversion, OTA leakage, or a message wasted on a non-persuadable visitor.")
+    for lbl, row in pick_journeys(DF):
+        steps = journey_steps(DF, row, R)
+        nodes = [(sp["step"] + "\n" + wrap(sp["population"]), sp["ok"]) for sp in steps]
+        with st.container(border=True):
+            st.markdown(f"**{lbl}**  \nsession #{int(row.session_id)} - {'treatment' if row.variant else 'control'} - "
+                        f"{BL[row.brand]} - {row.referrer_channel.replace('_', ' ')}")
+            st.graphviz_chart(dot_flow(nodes), width="stretch")
+            st.table(pd.DataFrame([{"Stage": sp["step"], "Reached / OK": "yes" if sp["ok"] else "no",
+                                    "This session": sp["detail"], "Population rate (same slice)": sp["population"]}
+                                   for sp in steps]).set_index("Stage"))
+
+    st.subheader("Flow B - analysis pipeline (4 brand x channel scenarios)")
+    st.caption("Stage boxes show each stage's headline metric (green = supports shipping, red = does not).")
+    traces = run_scenarios()
+    for tr in traces:
+        nodes = [(s_["stage"] + "\n" + wrap(s_["headline"]), s_["ok"]) for s_ in tr["stages"]]
+        with st.container(border=True):
+            c = tr["ctx"]
+            st.markdown(f"**{tr['name']}**  \n{BL[c['brand']]} - {c['referrer_channel'].replace('_', ' ')}")
+            st.graphviz_chart(dot_flow(nodes), width="stretch")
+            st.table(pd.DataFrame([{"Stage": s_["stage"], "Metric": k, "Value": v} for s_ in tr["stages"]
+                                   for k, v in s_["metrics"].items()]).set_index("Stage"))
+    st.markdown("**Scenario scorecard**")
+    st.dataframe(pd.DataFrame([t_["scorecard"] for t_ in traces]), hide_index=True, width="stretch")
+    st.caption("Predicted uplift is the serving T-learner's mean over the slice; truth is the generator's average individual "
+               "effect. Organic direct bookers show no significant lift: the layer correctly leaves them alone.")
+    with st.expander("Pipeline run timings"):
+        tm = R["timings_s"]
+        st.dataframe(pd.DataFrame({"stage": list(tm), "seconds": list(tm.values())}), hide_index=True)
