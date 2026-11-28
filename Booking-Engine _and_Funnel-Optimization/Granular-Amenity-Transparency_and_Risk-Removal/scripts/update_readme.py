@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +21,13 @@ def md_table(rows: list[dict]) -> str:
 
 def pct(x, d=2):
     return f"{x * 100:.{d}f}%"
+
+
+def _e2e(R: dict) -> str:
+    sys.path.insert(0, str(ROOT))
+    from data.synthetic_generator import load_background_tests, load_sessions
+    from src.evaluation import e2e_flow
+    return e2e_flow.markdown(e2e_flow.build(R, load_sessions(), load_background_tests(), e2e_flow.load_models()))
 
 
 def sections(R: dict) -> dict[str, str]:
@@ -89,9 +97,13 @@ def sections(R: dict) -> dict[str, str]:
     shots = sorted((ROOT / "outputs" / "screenshots").glob("*.png"))
     api = [p for p in shots if p.name.startswith("api_")]
     ui = [p for p in shots if p.name.startswith("ui_")]
+    e2e = sorted((p for p in ui if p.name.startswith("ui_e2e_")), key=lambda p: (p.name != "ui_e2e_flow_overview.png", p.name))
+    ui = [p for p in ui if not p.name.startswith("ui_e2e_")]
     block = ["### API (Swagger UI, live calls)"] + [f"![{p.stem}](outputs/screenshots/{p.name})" for p in api]
-    block += ["### Streamlit dashboard"] + [f"![{p.stem}](outputs/screenshots/{p.name})" for p in ui]
+    block += ["### Streamlit dashboard: end-to-end flow tab (one screenshot per stage)"] + [f"![{p.stem}](outputs/screenshots/{p.name})" for p in e2e]
+    block += ["### Streamlit dashboard: analysis tabs"] + [f"![{p.stem}](outputs/screenshots/{p.name})" for p in ui]
     s["screenshots"] = "\n\n".join(block)
+    s["e2e"] = _e2e(R)
     g = R["gpu"]
     s["hardware"] = f"Last run: device `{g['device']}` ({g['device_name']}), torch {g['torch']}, {R['n_sessions']:,} sessions, pipeline {R['runtime_seconds']:.0f}s."
     return s

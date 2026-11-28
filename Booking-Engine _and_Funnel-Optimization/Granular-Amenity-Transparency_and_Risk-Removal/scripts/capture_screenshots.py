@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "outputs" / "screenshots"
 TABS = ["Overview", "Experiment analyzer", "Frequentist & CUPED", "Sequential", "Multiple testing", "Bayesian",
         "Bandits", "Uplift / CATE", "Interactions & guardrails"]
+E2E_STAGES = ["Flow overview", "0 Data", "1 Trust (SRM)", "2 Frequentist + CUPED", "3 Sequential", "4 Multiple testing", "5 Bayesian",
+              "6 Interaction + guardrails", "7 Personalisation", "8 Overall scorecard"]
 SWAGGER_CALLS = [("/predict-uplift", "api_predict_uplift.png"), ("/bandit-allocate", "api_bandit_allocate.png"),
                  ("/analyze-experiment", "api_analyze_experiment.png"), ("/srm-check", "api_srm_check.png")]
 
@@ -87,6 +89,15 @@ def main() -> list[str]:
                 page.get_by_role("tab", name=name).click()
                 page.wait_for_timeout(2500)
                 fname = f"ui_{_slug(name)}.png"
+                page.screenshot(path=str(SHOTS / fname))
+                captured.append(fname)
+            # end-to-end flow: one screenshot per stage
+            page.get_by_role("tab", name="End-to-end flow").click()
+            page.wait_for_timeout(4000)
+            for name in E2E_STAGES:
+                page.get_by_text(name, exact=True).first.click()
+                page.wait_for_timeout(2500)
+                fname = f"ui_e2e_{_slug(name)}.png"
                 page.screenshot(path=str(SHOTS / fname))
                 captured.append(fname)
             # scenario workflow: SRM incident in the analyzer tab

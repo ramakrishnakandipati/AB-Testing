@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.e2e_tab import render as render_e2e  # noqa: E402
 from src.bayesian.beta_binomial import beta_binomial_ab, posterior_density_grid  # noqa: E402
 from src.frequentist.hypothesis_tests import two_proportion_ztest  # noqa: E402
 from src.frequentist.multiple_testing import benjamini_hochberg, e_bh, holm_bonferroni  # noqa: E402
@@ -48,8 +49,9 @@ if R is None:
     st.error("No results found. Run `python run_all.py` (or `python -m src.evaluation.benchmark_runner`) first.")
     st.stop()
 
-tabs = st.tabs(["Overview", "Experiment analyzer", "Frequentist & CUPED", "Sequential", "Multiple testing",
-                "Bayesian", "Bandits", "Uplift / CATE", "Interactions & guardrails"])
+_t = st.tabs(["Overview", "End-to-end flow", "Experiment analyzer", "Frequentist & CUPED", "Sequential", "Multiple testing",
+              "Bayesian", "Bandits", "Uplift / CATE", "Interactions & guardrails"])
+tabs = [_t[0]] + list(_t[2:]) + [_t[1]]  # keep the original tabs[0..8] indices; the end-to-end tab is tabs[9] but displayed second
 
 
 def pct(x, d=2):
@@ -272,3 +274,7 @@ with tabs[8]:
     st.dataframe(terms.round(4), hide_index=True, use_container_width=True)
     st.markdown("**Logit on cancellations (given booked)**")
     st.dataframe(pd.DataFrame(ia["cancellation_model"]["terms"]).round(4), hide_index=True, use_container_width=True)
+
+# ------------------------------------------------------------------ End-to-end flow
+with tabs[9]:
+    render_e2e(R)

@@ -14,5 +14,15 @@
  "ui_bandits.png",
  "ui_uplift___cate.png",
  "ui_interactions___guardrails.png",
+ "ui_e2e_flow_overview.png",
+ "ui_e2e_0_data.png",
+ "ui_e2e_1_trust__srm.png",
+ "ui_e2e_2_frequentist___cuped.png",
+ "ui_e2e_3_sequential.png",
+ "ui_e2e_4_multiple_testing.png",
+ "ui_e2e_5_bayesian.png",
+ "ui_e2e_6_interaction___guardrails.png",
+ "ui_e2e_7_personalisation.png",
+ "ui_e2e_8_overall_scorecard.png",
  "ui_scenario_srm_incident.png"
 ]

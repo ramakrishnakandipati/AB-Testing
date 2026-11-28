@@ -55,6 +55,133 @@ Effect sizes are solved numerically in `data/synthetic_generator.py` so marginal
 | Scarcity CVR (alone, risk off) |  | 0.0215 |  | 0.0264 | 0.2239 | 0.14 |
 <!-- END:calibration -->
 
+## End-to-end flow
+
+The lifecycle of an experiment, one gate at a time. Every stage reports its own metrics and is demonstrated on at least two worked examples: real simulated experiments, plus stress scenarios that trigger each failure mode (broken assignment, early peek, cancellation breach). The same numbers appear in the dashboard's **End-to-end flow** tab; screenshots are in the verification section below.
+
+<!-- BEGIN:e2e -->
+```mermaid
+flowchart LR
+  D["0 Data<br/>120k sessions"] --> S["1 SRM gate"] --> F["2 z-test + CUPED"] --> Q["3 mSPRT peeking"] --> M["4 BH / Holm / e-BH"]
+  M --> Y["5 Bayesian"] --> I["6 Interaction + guardrails"] --> P["7 Uplift + bandit"] --> C["8 Scorecard: SHIP / HOLD"]
+```
+
+#### Stage 0 Data
+
+**Stage metrics:** Sessions: **120,000** | Share in hero / risk / scarcity arm: **50.0% / 49.9% / 50.0%** | Largest gap to a lift target (any row): **8.4 pp** | Background tests: **1,000**
+
+- **Leisure Family, iOS app, beach trip** (First matching session in the data (id 1), with the simulator's hidden ground truth next to the outcome.)
+  Hero (beach): 0; Risk copy: 1; Scarcity: 1; True P(book): 1.17%; True effect of risk copy: +0.36 pp; Clicked / Booked: 0 / 0
+  -> PASS: Each session gets three independent coin-flip assignments, so every factor is orthogonal to the others
+- **Business Traveler, desktop, city trip** (First matching session in the data (id 65), with the simulator's hidden ground truth next to the outcome.)
+  Hero (beach): 1; Risk copy: 1; Scarcity: 0; True P(book): 1.93%; True effect of risk copy: +0.24 pp; Clicked / Booked: 0 / 0
+  -> PASS: Each session gets three independent coin-flip assignments, so every factor is orthogonal to the others
+
+#### Stage 1 Trust (SRM)
+
+**Stage metrics:** SRM alpha: **0.001 (strict, so it only fires on real breakage)** | Broken assignment caught: **yes** | Healthy experiments (all 3 real tests): **3 of 3**
+
+- **Example A: risk-removal test (real simulated data)** (Intended 50/50 split on the full 120k sessions.)
+  Control n: 60,070; Treatment n: 59,930; chi-square: 0.16; p-value: 0.686; Status: OK
+  -> PASS: Trust the data: proceed to analysis
+- **Example B: broken assignment (stress scenario)** (A bot filter dropped 10k control sessions: 50k vs 60k.)
+  Control n: 50,000; Treatment n: 60,000; chi-square: 909.09; p-value: 1.0e-199; Status: SRM DETECTED - do not trust results
+  -> FLAG: STOP: assignment is broken, discard every lift number
+
+#### Stage 2 Frequentist + CUPED
+
+**Stage metrics:** Experiments significant: **3 of 3** | Net-revenue CUPED variance cut: **0.3%** | Largest lift: **+31.0%**
+
+- **Example A: Risk-removal copy (Risk CVR)** (Two-proportion z-test on the booking outcome, plus CUPED on the pre-experiment covariate.)
+  Control: 2.39%; Treatment: 3.14%; Relative lift: +31.0%; 95% CI (abs): [+0.56, +0.93] pp; p-value: 4.2e-15; CUPED theta: 0.810; Variance cut: 0.7%; CI width ratio: 0.997
+  -> PASS: Significant positive lift
+- **Example B: Hero visual (Hero CTR)** (Two-proportion z-test on the click outcome, plus CUPED on the pre-experiment covariate.)
+  Control: 11.95%; Treatment: 14.15%; Relative lift: +18.4%; 95% CI (abs): [+1.82, +2.58] pp; p-value: 1.0e-29; CUPED theta: 1.052; Variance cut: 12.2%; CI width ratio: 0.937
+  -> PASS: Significant positive lift
+
+_CUPED helps only where the pre-experiment covariate predicts the outcome: 12.2% variance cut on hero CTR, but just 0.7% on booking and 0.3% on net revenue._
+
+#### Stage 3 Sequential
+
+**Stage metrics:** mSPRT false-positive rate: **1.2%** | Naive peeking FPR: **24.6%** | Naive / mSPRT FPR ratio: **20x**
+
+- **Example A: true effect (risk-removal vs control)** (mSPRT always-valid p-value watched as data arrives; stop the moment it crosses alpha.)
+  Stopped early: yes; Stop at n/arm: 12,228; Full sample/arm: 59,930; Traffic saved: 80%
+  -> PASS: Ship decision available early, valid despite peeking
+- **Example B: no effect (A/A) with 20 peeks** (Same procedure on two identical arms: a correct method must almost never fire.)
+  Stopped: no; Naive z-test FPR: 24.6%; mSPRT FPR: 1.2%; Nominal alpha: 5%
+  -> PASS: Peeking is safe with mSPRT; naive repeated z-tests inflate false positives ~5x
+
+#### Stage 4 Multiple testing
+
+**Stage metrics:** Uncorrected FDR: **42.5%** | BH FDR: **2.0%** | BH power: **69%** | Holm power: **41%** | e-BH power: **32%**
+
+- **Example A: false alarm among 1,000 concurrent tests** (A truly null test that looks significant uncorrected (p < 0.05).)
+  Test id: 800; Control / Treatment: 2640/30000 vs 2850/30000; Raw p-value: 0.003; Truth: pure null; Holm: keep; BH: keep; e-BH: keep
+  -> PASS: Correctly NOT shipped: BH keeps it as noise
+- **Example B: genuine discovery** (A real effect that survives Holm, BH and e-BH.)
+  Test id: 147; Control / Treatment: 3192/30000 vs 3717/30000; Raw p-value: 1.9e-11; Truth: real effect; Holm: reject; BH: reject; e-BH: reject
+  -> PASS: Ship: survives every correction
+- **Example C: real effect lost to the correction** (The price of error control: a true but small effect that BH cannot certify.)
+  Test id: 193; Control / Treatment: 3465/30000 vs 3238/30000; Raw p-value: 0.003; Truth: real effect; Holm: keep; BH: keep; e-BH: keep
+  -> FLAG: Power cost: needs more traffic, not a different test
+
+#### Stage 5 Bayesian
+
+**Stage metrics:** Experiments with P(T>C) >= 0.95: **3 of 3** | Global log-odds effect: **0.35** | Between-segment tau: **0.027**
+
+- **Example A: risk-removal, full data** (Beta-Binomial posterior, 200k Monte Carlo draws on the GPU.)
+  P(T > C): 1.000; Expected loss if shipped: 0.0000 pp; Rel. lift 95% HDI: [+22%, +40%]
+  -> PASS: Ship: certain the treatment is better and the downside is ~0
+- **Example B: same idea, only 3,100 sessions/arm (early look)** (Observed lift is positive, but there is little data.)
+  P(T > C): 0.887; Expected loss if shipped: 0.0461 pp; Rel. lift 95% HDI: [-5%, +23%]
+  -> FLAG: Keep collecting: probability is below 95% and the interval spans zero
+- **Example C: partial pooling on a thin segment (Business Traveler)** (Hierarchical model borrows strength from the other 4 segments.)
+  Segment-only estimate (log-odds): 0.19 (SE 0.09); Pooled estimate: 0.34; Pooled 95% CI: [0.25, 0.42]; P(effect > 0): 1.000
+  -> PASS: Noisy per-segment estimate is shrunk toward the global effect
+
+#### Stage 6 Interaction + guardrails
+
+**Stage metrics:** Interaction ratio: **0.99** | Cancellation delta: **+3.7 pp (limit 6)** | Net revenue delta: **+4.33 USD** | Synergy significant: **no**
+
+- **Example A: risk-removal + scarcity together (real data)** (2x2 factorial cells, then both-vs-neither guardrails.)
+  Neither: 2.15%; Risk only: 2.83%; Scarcity only: 2.64%; Both: 3.44%; Interaction ratio: 0.99 (CI 0.87 to 1.14); Cancellation: 19.6% to 23.3% (+3.7 pp); Net revenue / session: +4.33 USD
+  -> PASS: Ship both: effects stack, guardrails pass
+- **Example B: conversion up but cancellations explode (stress scenario)** (Treatment lifts bookings yet 12 points more guests cancel.)
+  Relative lift: +43.0%; p-value: 2.8e-26; Cancellation: 19% to 31% (+12 pp); Limit: 6 pp; Guardrail: FAIL
+  -> FLAG: DO NOT SHIP: a win on the primary metric does not outrank a breached guardrail
+
+#### Stage 7 Personalisation
+
+**Stage metrics:** Best CATE model: **S-Learner (corr 0.59)** | Uplift@20% (best): **0.70%** | Thompson regret: **95** | Uniform regret: **300**
+
+- **Leisure Family, iOS app, beach trip** (Individual-level uplift from the best CATE model plus contextual-bandit arm choice.)
+  Profile sessions: 2,921; True risk-copy effect (simulator): +0.91 pp; S-Learner predicted uplift: +0.72 pp; Prediction error: 0.19 pp; LinUCB picks: Beach hero + Risk-removal copy; Truly best arm: Beach hero + Risk-removal copy; Expected CVR: picked vs best: 3.74% vs 3.74%
+  -> PASS: Serve the risk-removal variant to this profile; bandit routing agrees with ground truth
+- **Business Traveler, desktop, city trip** (Individual-level uplift from the best CATE model plus contextual-bandit arm choice.)
+  Profile sessions: 2,792; True risk-copy effect (simulator): +0.59 pp; S-Learner predicted uplift: +0.52 pp; Prediction error: 0.07 pp; LinUCB picks: Beach hero + Risk-removal copy; Truly best arm: Beach hero + Risk-removal copy; Expected CVR: picked vs best: 3.20% vs 3.20%
+  -> PASS: Serve the risk-removal variant to this profile; bandit routing agrees with ground truth
+
+#### Stage 8 Overall scorecard
+
+| Experiment | Primary metric | Lift | p-value | P(T>C) | SRM | Sig. | Bayes | Cancel | Revenue | Decision |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Hero visual | hero_clicked | +18.4% | 1.0e-29 | 1.000 | pass | pass | pass | pass (+1.1 pp) | pass (+1.15 USD) | **SHIP** |
+| Risk-removal copy | booked | +31.0% | 4.2e-15 | 1.000 | pass | pass | pass | pass (+5.9 pp) | pass (+2.56 USD) | **SHIP** |
+| Scarcity cue | booked | +22.1% | 6.4e-09 | 1.000 | pass | pass | pass | pass (-2.3 pp) | pass (+1.78 USD) | **SHIP** |
+
+| Platform metric | Value |
+|---|---|
+| Sessions / background tests | 120,000 / 1,000 |
+| Experiments shipped | 3 of 3 |
+| FDR: uncorrected -> BH | 42% -> 2% |
+| Peeking FPR: naive -> mSPRT | 25% -> 1.2% |
+| Best bandit regret vs uniform | Thompson (Beta-Bernoulli) 95 vs 300 |
+| Best CATE model (corr w/ true effect) | S-Learner (0.59) |
+| Interaction ratio | 0.99 (no synergy) |
+| Runtime | 99s on NVIDIA GeForce RTX 3090 |
+<!-- END:e2e -->
+
 ## Results
 
 ### Experiment readout
@@ -202,7 +329,29 @@ Captured automatically by `scripts/capture_screenshots.py` against live servers.
 
 ![api_swagger_overview](outputs/screenshots/api_swagger_overview.png)
 
-### Streamlit dashboard
+### Streamlit dashboard: end-to-end flow tab (one screenshot per stage)
+
+![ui_e2e_flow_overview](outputs/screenshots/ui_e2e_flow_overview.png)
+
+![ui_e2e_0_data](outputs/screenshots/ui_e2e_0_data.png)
+
+![ui_e2e_1_trust__srm](outputs/screenshots/ui_e2e_1_trust__srm.png)
+
+![ui_e2e_2_frequentist___cuped](outputs/screenshots/ui_e2e_2_frequentist___cuped.png)
+
+![ui_e2e_3_sequential](outputs/screenshots/ui_e2e_3_sequential.png)
+
+![ui_e2e_4_multiple_testing](outputs/screenshots/ui_e2e_4_multiple_testing.png)
+
+![ui_e2e_5_bayesian](outputs/screenshots/ui_e2e_5_bayesian.png)
+
+![ui_e2e_6_interaction___guardrails](outputs/screenshots/ui_e2e_6_interaction___guardrails.png)
+
+![ui_e2e_7_personalisation](outputs/screenshots/ui_e2e_7_personalisation.png)
+
+![ui_e2e_8_overall_scorecard](outputs/screenshots/ui_e2e_8_overall_scorecard.png)
+
+### Streamlit dashboard: analysis tabs
 
 ![ui_bandits](outputs/screenshots/ui_bandits.png)
 
@@ -237,3 +386,5 @@ Captured automatically by `scripts/capture_screenshots.py` against live servers.
 config/ data/ src/{utils,frequentist,bayesian,bandits,causal_ml,interaction,evaluation}/
 api/ app/ scripts/ tests/ outputs/{plots,screenshots,models,data}/ run_all.py
 ```
+
+The end-to-end flow is computed once in `src/evaluation/e2e_flow.py` and rendered by `app/e2e_tab.py` (dashboard) and `scripts/update_readme.py` (this file).

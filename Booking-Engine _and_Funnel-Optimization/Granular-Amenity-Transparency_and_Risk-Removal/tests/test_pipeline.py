@@ -146,3 +146,18 @@ def test_api_predict_uplift_and_bandit(client):
     assert -5 < u["predicted_uplift_pp"] < 5 and u["model_name"]
     b = client.post("/bandit-allocate", json={}).json()
     assert len(b["recommended_arm"]) == 2 and len(b["scores"][0]) == 4
+
+
+def test_end_to_end_flow_has_two_examples_per_stage_and_catches_failures():
+    import json
+
+    from data.synthetic_generator import load_background_tests, load_sessions
+    from src.evaluation import e2e_flow
+
+    R = json.loads((ROOT / "outputs" / "results_summary.json").read_text(encoding="utf-8"))
+    res = e2e_flow.build(R, load_sessions(), load_background_tests(), None)
+    for i in range(8):
+        assert len(res["stages"][i]["examples"]) >= 2 and res["stages"][i]["metrics"]
+    assert res["stages"][1]["examples"][0]["ok"] and not res["stages"][1]["examples"][1]["ok"]      # SRM catches the broken split
+    assert not res["stages"][6]["examples"][1]["ok"]                                                # guardrail breach blocks shipping
+    assert {r["decision"] for r in res["stages"][8]["rows"]} <= {"SHIP", "HOLD"}
