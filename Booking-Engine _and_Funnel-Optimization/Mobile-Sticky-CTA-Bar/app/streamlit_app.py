@@ -58,7 +58,10 @@ with tabs[0]:
                                   ("lower_funnel_completed", "Onboarding completed")]):
         col.metric(lbl, f"{h[k]['treatment']:.2%}", f"{h[k]['rel_lift']:+.1%} vs control {h[k]['control']:.2%}")
     srm = S["srm"]
-    st.success(f"SRM check passed (chi2 p = {srm['p_value']:.3f})") if not srm["srm_alert"] else st.error("SRM ALERT")
+    if srm["srm_alert"]:
+        st.error("SRM ALERT")
+    else:
+        st.success(f"SRM check passed (chi2 p = {srm['p_value']:.3f})")
     ft = pd.DataFrame(S["funnel"])
     ft["arm"] = ft.variant.map({0: "Control", 1: "Treatment"})
     st.plotly_chart(px.bar(ft[ft.stage.isin(["scroll_25", "scroll_50", "scroll_75", "scroll_100", "cta_clicked",

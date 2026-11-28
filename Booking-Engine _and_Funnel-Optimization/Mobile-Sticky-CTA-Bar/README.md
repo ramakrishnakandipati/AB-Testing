@@ -378,6 +378,12 @@ A/A false-positive rate with daily peeking: naive 24.7% · mSPRT 1.3% · OBF 5.3
 ![streamlit_overview](outputs/screenshots/streamlit_overview.png)
 <!-- SCREENSHOTS_END -->
 
+## Presentation
+`presentation/PartnerHub_Sticky_CTA_End_to_End.pptx` (PDF copy alongside): 45 slides covering the end-to-end flow, high-level
+documentation, every model compared across the flow, flow/stage/overall metrics, the Streamlit scenario story, an appendix,
+and a glossary (abbreviations, domain terms, statistics/ML terms). Rebuild with
+`python presentation/make_crops.py && python presentation/build_presentation.py`.
+
 ## Repository layout
 `config/` experiment setup; `data/synthetic_generator.py` GPU generator (calibrated by bisection on realised draws,
 with per-session counterfactual outcomes for all 3 arms); `src/frequentist|bayesian|survival|bandits|causal_ml` algorithms;
