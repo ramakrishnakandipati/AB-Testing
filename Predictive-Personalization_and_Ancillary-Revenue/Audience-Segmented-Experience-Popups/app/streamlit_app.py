@@ -52,7 +52,7 @@ st.caption("Optimizely Hospitality benchmark: the same offer (15% off + complime
            "audience-specific triggers vs a site-wide blanket modal. 110,000 simulated sessions, 50/50 randomised.")
 
 tabs = st.tabs(["Overview", "Funnel & Guardrails", "Frequentist & Fieller", "CUPED & CUPAC", "Sequential", "Bayesian",
-                "Audience & Timing", "Bandits", "Causal & Quadrants", "Popup Simulator"])
+                "Audience & Timing", "Bandits", "Causal & Quadrants", "Popup Simulator", "End-to-End Flow"])
 
 # --------------------------------------------------------------------------------------------------------- overview
 with tabs[0]:
@@ -285,3 +285,80 @@ with tabs[9]:
     k[3].metric("Margin: segmented / blanket / none",
                 f"${dec.margin_if_segmented_usd:.1f} / ${dec.margin_if_blanket_usd:.1f} / ${dec.margin_if_suppressed_usd:.1f}")
     st.info(dec.rationale)
+
+
+# ------------------------------------------------------------------------------------------------------ end-to-end flow
+def dot_flow(nodes: list[tuple[str, bool]]) -> str:
+    """Graphviz chain; node = (label, ok). Green = reached / healthy, red = miss or guardrail trip."""
+    d = ['digraph G { rankdir=LR; node [shape=box, style="rounded,filled", fontname=Helvetica, fontsize=10]; edge [color="#98a2b3"];']
+    for i, (lbl, ok) in enumerate(nodes):
+        d.append(f'n{i} [label="{lbl}", fillcolor="{"#c7f0d2" if ok else "#f8c9c9"}"];')
+        if i:
+            d.append(f"n{i - 1} -> n{i};")
+    return "\n".join(d + ["}"])
+
+
+def wrap(txt: str, w: int = 24) -> str:
+    import textwrap
+    return "\n".join(textwrap.wrap(txt.replace('"', ""), w)[:4])
+
+
+@st.cache_data
+def load_sessions() -> pd.DataFrame:
+    return pd.read_parquet(ROOT / "data" / "sessions.parquet")
+
+
+@st.cache_data
+def run_scenarios() -> list[dict]:
+    from src.flow import SCENARIOS, trace_scenario
+    return [trace_scenario(n, c, load_sessions(), R) for n, c in SCENARIOS.items()]
+
+
+with tabs[10]:
+    from src.flow import global_metrics, journey_steps, pick_journeys, stage_metrics
+    DF = load_sessions()
+    st.header("End-to-end flow")
+    st.markdown("Two flows, each with worked examples. **Flow A** follows individual visitors through the popup funnel, "
+                "stage by stage, next to the arm's population rate for the same audience. **Flow B** pushes an "
+                "audience x device scenario through all nine analysis stages with the metrics each stage's method produces.")
+    st.subheader("Overall experiment metrics")
+    st.dataframe(pd.DataFrame(global_metrics(R)), hide_index=True, width="stretch")
+    oc = st.columns(5)
+    oc[0].metric("Booking lift", f"{arms['lift']['booking_cvr']['rel']:+.1%}", f"{arms['multiplier']:.2f}x")
+    oc[1].metric("Bayes P(seg > blanket)", f"{R['bayesian']['overall']['prob_treatment_better']:.3f}")
+    oc[2].metric("CUPAC CI shrink", f"{R['variance_reduction']['booked']['cupac_xgboost']['ci_width_reduction_pct']:.0f}%")
+    oc[3].metric("Persona accuracy", f"{R['segmentation']['classifier']['accuracy']:.1%}")
+    oc[4].metric("Margin / visitor", f"${arms['treatment']['net_margin_per_visitor']:.2f}",
+                 f"{arms['lift']['net_margin_per_visitor']['rel']:+.0%}")
+    st.markdown("**Metrics produced at each analysis stage (whole experiment)**")
+    st.dataframe(pd.DataFrame(stage_metrics(R)), hide_index=True, width="stretch")
+
+    st.subheader("Flow A - visitor journey (6 real sessions)")
+    for lbl, row in pick_journeys(DF):
+        steps = journey_steps(DF, row)
+        nodes = [(sp["step"] + "\n" + wrap(sp["population"], 22), sp["ok"]) for sp in steps]
+        with st.container(border=True):
+            st.markdown(f"**{lbl}**  \nsession #{int(row.session_id)} - {'treatment' if row.variant else 'control'} - "
+                        f"{row.audience_segment.replace('_', ' ')}")
+            st.graphviz_chart(dot_flow(nodes), width="stretch")
+            st.table(pd.DataFrame([{"Stage": sp["step"], "Reached / OK": "yes" if sp["ok"] else "no",
+                                    "This session": sp["detail"], "Arm population rate": sp["population"]}
+                                   for sp in steps]).set_index("Stage"))
+
+    st.subheader("Flow B - analysis pipeline (4 audience x device scenarios)")
+    st.caption("Stage boxes show each stage's headline metric (green = supports shipping, red = does not).")
+    traces = run_scenarios()
+    for tr in traces:
+        nodes = [(s["stage"] + "\n" + wrap(s["headline"], 22), s["ok"]) for s in tr["stages"]]
+        with st.container(border=True):
+            c = tr["ctx"]
+            st.markdown(f"**{tr['name']}**  \n{c['audience_segment'].replace('_', ' ')} - {c['device_type'].replace('_', ' ')}")
+            st.graphviz_chart(dot_flow(nodes), width="stretch")
+            st.table(pd.DataFrame([{"Stage": s["stage"], "Metric": k, "Value": v} for s in tr["stages"]
+                                   for k, v in s["metrics"].items()]).set_index("Stage"))
+    st.markdown("**Scenario scorecard**")
+    st.dataframe(pd.DataFrame([t["scorecard"] for t in traces]), hide_index=True, width="stretch")
+    st.caption("Predicted uplift is the serving T-learner's mean over the slice; truth is the generator's average individual effect.")
+    with st.expander("Pipeline run timings"):
+        tm = R["timings_s"]
+        st.dataframe(pd.DataFrame({"stage": list(tm), "seconds": list(tm.values())}), hide_index=True)

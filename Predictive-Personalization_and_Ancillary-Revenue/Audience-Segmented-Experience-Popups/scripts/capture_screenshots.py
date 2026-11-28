@@ -36,7 +36,8 @@ TABS = [("Overview", "streamlit_overview", 1500), ("Funnel & Guardrails", "strea
         ("Frequentist & Fieller", "streamlit_frequentist", 2200), ("CUPED & CUPAC", "streamlit_variance", 1400),
         ("Sequential", "streamlit_sequential", 1300), ("Bayesian", "streamlit_bayesian", 1700),
         ("Audience & Timing", "streamlit_audience", 1700), ("Bandits", "streamlit_bandits", 1500),
-        ("Causal & Quadrants", "streamlit_causal", 2000), ("Popup Simulator", "streamlit_simulator", 1500)]
+        ("Causal & Quadrants", "streamlit_causal", 2000), ("Popup Simulator", "streamlit_simulator", 1500),
+        ("End-to-End Flow", "streamlit_flow", 20000)]
 
 
 def wait(url: str, timeout: int = 240) -> None:
@@ -56,6 +57,20 @@ def json_page(title: str, req: str, resp: object) -> str:
     return (f"<html><body style='font-family:Segoe UI,Arial;background:#0f172a;color:#e2e8f0;padding:24px;width:980px'>"
             f"<h2 style='color:#5eead4'>{html.escape(title)}</h2><h4>Request</h4><pre style='{box}'>{html.escape(req)}</pre>"
             f"<h4>Response</h4><pre style='{box}'>{html.escape(json.dumps(resp, indent=2)[:3800])}</pre></body></html>")
+
+
+FLOW_MARKS: dict[str, float] = {}
+
+
+def _split_flow() -> None:
+    """Crop the tall End-to-End Flow capture into overview / Flow A / Flow B images."""
+    from PIL import Image
+    f = OUT / "streamlit_flow.png"
+    im = Image.open(f).convert("RGB")
+    ys = [int(FLOW_MARKS[k]) - 20 for k in ("Overall experiment metrics", "Flow A", "Flow B")] + [im.height]
+    for n, a, b in zip(["streamlit_flow_overview", "streamlit_flow_a_journeys", "streamlit_flow_b_pipeline"], ys[:-1], ys[1:]):
+        im.crop((0, max(0, a), im.width, b)).save(OUT / f"{n}.png")
+    f.unlink()
 
 
 def _trim_whitespace() -> None:
@@ -92,8 +107,11 @@ def main() -> None:
             for tab, fn, h in TABS:
                 pg.set_viewport_size({"width": 1440, "height": h})
                 pg.get_by_role("tab", name=tab).click()
-                time.sleep(6)
+                time.sleep(25 if fn == "streamlit_flow" else 6)
                 pg.screenshot(path=OUT / f"{fn}.png", full_page=True)
+                if fn == "streamlit_flow":
+                    FLOW_MARKS.update({k: pg.get_by_role("heading", name=k).first.bounding_box()["y"]
+                                       for k in ("Overall experiment metrics", "Flow A", "Flow B")})
             # simulator: other visitor presets
             pg.set_viewport_size({"width": 1440, "height": 1500})
             pg.get_by_role("tab", name="Popup Simulator").click()
@@ -107,6 +125,7 @@ def main() -> None:
                 time.sleep(5)
                 pg.screenshot(path=OUT / f"{fn}.png", full_page=True)
             b.close()
+        _split_flow()
         _trim_whitespace()
         print("screenshots saved to", OUT)
     finally:

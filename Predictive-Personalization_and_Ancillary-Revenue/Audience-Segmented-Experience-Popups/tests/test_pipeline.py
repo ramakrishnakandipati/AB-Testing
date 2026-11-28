@@ -170,3 +170,20 @@ def test_api_contract(df):
         bad = {"control": {**ex["control"], "sessions": 40000}, "treatment": ex["treatment"]}
         assert c.post("/analyze-experiment", json=bad).json()["srm_alert"]
         assert c.post("/trigger-decision", json={**BROWSER_EX, "device_type": "Fax"}).status_code == 422
+
+
+def test_end_to_end_flows(df):
+    import json
+    from src import flow
+    S = json.loads((ROOT / "outputs" / "results_summary.json").read_text(encoding="utf-8"))
+    journeys = flow.pick_journeys(df)
+    assert len(journeys) >= 2
+    for _, row in journeys:
+        steps = flow.journey_steps(df, row)
+        assert len(steps) >= 8 and all({"step", "ok", "detail", "population"} <= set(s) for s in steps)
+    assert len(flow.SCENARIOS) >= 2
+    for name, ctx in flow.SCENARIOS.items():
+        tr = flow.trace_scenario(name, ctx, df, S, CFG)
+        assert len(tr["stages"]) == len(flow.PIPELINE) and all(s["metrics"] for s in tr["stages"])
+        assert tr["scorecard"]["Decision"] in ("SHIP", "HOLD")
+    assert len(flow.global_metrics(S)) >= 6 and len(flow.stage_metrics(S)) >= 8

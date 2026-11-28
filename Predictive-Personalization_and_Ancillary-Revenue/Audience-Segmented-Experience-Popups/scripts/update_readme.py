@@ -121,6 +121,53 @@ def metrics_md() -> str:
     return "\n".join(out)
 
 
+def _mm(nodes: list[tuple[str, bool]]) -> str:
+    """Mermaid left-to-right chain; green = healthy/reached, red = miss or guardrail trip."""
+    lines = ["```mermaid", "flowchart LR"]
+    for i, (lbl, ok) in enumerate(nodes):
+        lines.append(f'  n{i}["{lbl.replace(chr(34), chr(39))}"]:::{"ok" if ok else "bad"}')
+        if i:
+            lines.append(f"  n{i - 1} --> n{i}")
+    lines += ["  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20", "  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b", "```"]
+    return "\n".join(lines)
+
+
+def flow_md() -> str:
+    """End-to-end flows rebuilt from src/flow.py so the README and the Streamlit tab stay in sync."""
+    import sys
+    sys.path.insert(0, str(ROOT))
+    import pandas as pd
+    from src import flow
+    S = json.loads((OUT / "results_summary.json").read_text(encoding="utf-8"))
+    df = pd.read_parquet(ROOT / "data" / "sessions.parquet")
+    out = ["### Overall experiment metrics", "",
+           md_table(["Metric", "Control", "Treatment", "Change"], [[r["Metric"], r["Control"], r["Treatment"], r["Change"]] for r in flow.global_metrics(S)]), "",
+           "### Metrics produced at each analysis stage (whole experiment)", "",
+           md_table(["Stage", "Key metric", "Verdict"], [[r["Stage"], r["Key metric"], r["Verdict"]] for r in flow.stage_metrics(S)]), "",
+           "![overall flow](outputs/screenshots/streamlit_flow_overview.png)", "",
+           "### Flow A: visitor journeys (6 real simulated sessions)", "",
+           "Each stage shows the session's outcome (green = reached / healthy, red = missed or guardrail trip) beside the arm's population rate for the same audience segment.", ""]
+    for lbl, row in flow.pick_journeys(df):
+        steps = flow.journey_steps(df, row)
+        out += [f"**{lbl}** (session #{int(row.session_id)}, {'treatment' if row.variant else 'control'})", "",
+                _mm([(f"{s['step']}<br/>{s['population']}", s["ok"]) for s in steps]), "",
+                md_table(["Stage", "OK", "This session", "Arm population rate"], [[s["step"], "yes" if s["ok"] else "no", s["detail"], s["population"]] for s in steps]), ""]
+    out += ["![flow A](outputs/screenshots/streamlit_flow_a_journeys.png)", "",
+            "### Flow B: analysis pipeline (4 audience x device scenarios)", "",
+            "An audience x device slice goes through nine analysis stages; every stage box carries the headline metric its method produced.", ""]
+    traces = [flow.trace_scenario(n, c, df, S) for n, c in flow.SCENARIOS.items()]
+    for tr in traces:
+        c = tr["ctx"]
+        out += [f"**{tr['name']}** ({c['audience_segment'].replace('_', ' ')} · {c['device_type'].replace('_', ' ')})", "",
+                _mm([(f"{s['stage']}<br/>{s['headline']}", s["ok"]) for s in tr["stages"]]), "",
+                md_table(["Stage", "Metric", "Value"], [[s["stage"], k, v] for s in tr["stages"] for k, v in s["metrics"].items()]), ""]
+    sc = [t["scorecard"] for t in traces]
+    out += ["**Scenario scorecard**", "", md_table(list(sc[0]), [list(map(str, r.values())) for r in sc]), "",
+            "Predicted uplift is the serving T-learner's mean over the slice; truth is the generator's average individual effect.", "",
+            "![flow B](outputs/screenshots/streamlit_flow_b_pipeline.png)"]
+    return "\n".join(out)
+
+
 def gallery(folder: str, pattern: str, width: int = 480) -> str:
     files = sorted((OUT / folder).glob(pattern))
     return "\n".join(f'<img src="outputs/{folder}/{f.name}" width="{width}" alt="{f.stem}"/>' for f in files)
@@ -130,6 +177,7 @@ def main() -> None:
     text = README.read_text(encoding="utf-8")
     text = inject(text, "METRICS", metrics_md())
     text = inject(text, "MERMAID", MERMAID)
+    text = inject(text, "FLOW", flow_md())
     text = inject(text, "PLOTS", gallery("plots", "*.png", 480))
     shots = [f"#### {f.stem.replace('_', ' ')}\n\n![{f.stem}](outputs/screenshots/{f.name})\n"
              for f in sorted((OUT / "screenshots").glob("*.png"))]
