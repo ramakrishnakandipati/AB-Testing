@@ -387,4 +387,6 @@ config/ data/ src/{utils,frequentist,bayesian,bandits,causal_ml,interaction,eval
 api/ app/ scripts/ tests/ outputs/{plots,screenshots,models,data}/ run_all.py
 ```
 
+A 39-slide deck with the same flow, model comparisons, metrics and a screenshot story is in `presentation/` (rebuild with `python presentation/build_deck.py`).
+
 The end-to-end flow is computed once in `src/evaluation/e2e_flow.py` and rendered by `app/e2e_tab.py` (dashboard) and `scripts/update_readme.py` (this file).
