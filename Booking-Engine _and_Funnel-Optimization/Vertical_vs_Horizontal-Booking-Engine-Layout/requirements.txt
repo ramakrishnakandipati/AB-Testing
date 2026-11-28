@@ -1,0 +1,26 @@
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.4
+statsmodels>=0.14
+pyyaml>=6.0
+joblib>=1.3
+pyarrow>=14
+torch>=2.2          # install the CUDA build matching your driver (cu12x / cu13x)
+xgboost>=2.0
+lightgbm>=4.0
+catboost>=1.2
+econml>=0.15
+shap>=0.44
+matplotlib>=3.8
+plotly>=5.18
+fastapi>=0.110
+uvicorn>=0.27
+pydantic>=2.5
+streamlit>=1.32
+httpx>=0.26
+requests>=2.31
+playwright>=1.42    # then: playwright install chromium
+pytest>=8.0
+# Optional GPU dataframe stack (RAPIDS) -- auto-detected, pandas/sklearn fallback otherwise:
+# cudf-cu12, cuml-cu12

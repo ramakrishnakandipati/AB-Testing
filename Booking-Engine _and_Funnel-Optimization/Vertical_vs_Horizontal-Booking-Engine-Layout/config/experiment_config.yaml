@@ -1,0 +1,54 @@
+seed: 17
+data:
+  n_sessions: 75000
+  treatment_share: 0.5
+  target_cvr_control: 0.0023
+  target_cvr_treatment: 0.0033
+  adr_mean_usd: 145.0
+  # log-odds heterogeneity of the vertical layout effect (ground truth in DGP)
+  effect:
+    base: 0.20
+    mobile: 0.30
+    tablet: 0.10
+    family_multi_room: 0.30
+    group: 0.20
+    international: 0.20
+    peak_season: 0.25
+    returning_guest: -0.20
+    desktop_solo_business: -0.25
+split:
+  test_size: 0.3
+paths:
+  data: output/data/sessions.parquet
+  models: output/models
+  metrics: output/metrics
+  plots: output/plots
+  logs: output/logs
+  screenshots: output/screenshots
+stats:
+  alpha: 0.05
+  msprt_tau: 0.002        # mixture prior sd on the difference in CVR
+  n_checkpoints: 75
+bayes:
+  prior_alpha: 1.0
+  prior_beta: 400.0       # weakly informative prior around ~0.25% CVR
+  n_samples: 200000
+  svi_steps: 1500
+  svi_lr: 0.03
+learners:
+  n_estimators: 200
+  max_depth: 3
+  learning_rate: 0.05
+  n_folds: 3
+deep:
+  epochs: 60
+  hidden: 64
+  batch_size: 2048
+  lr: 0.001
+  weight_decay: 0.0001
+  dragon_alpha: 1.0
+  dragon_beta: 1.0
+policy:
+  top_fracs: [0.2, 0.3]
+  n_bootstrap: 200
+  margin_cost_usd: 0.0

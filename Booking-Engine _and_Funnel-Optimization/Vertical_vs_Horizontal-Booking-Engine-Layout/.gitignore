@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.idea/
+.pytest_cache/
+output/data/
+output/models/*
+output/logs/*
+!output/*/.gitkeep
