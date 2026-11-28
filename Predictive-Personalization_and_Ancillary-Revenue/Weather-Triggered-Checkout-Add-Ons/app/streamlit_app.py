@@ -213,12 +213,91 @@ with tabs[6]:
     st.metric("Predicted AOV uplift for this guest (X-learner CATE)", f"${uplift:+.2f}")
 
 # ------------------------------------------------------------------ Flow
+@st.cache_data
+def load_sessions() -> pd.DataFrame:
+    return pd.read_parquet(ROOT / "data" / "sessions.parquet")
+
+
+@st.cache_resource
+def load_flow_models():
+    import torch
+    from src.bandits.contextual_bandits import MODEL_PATH
+    rk, cate = load_models()
+    return rk, cate, torch.load(MODEL_PATH, map_location="cpu")
+
+
+@st.cache_data
+def run_scenarios() -> list[dict]:
+    from src.flow import SCENARIOS, trace_scenario
+    rk, cate, bandit = load_flow_models()
+    return [trace_scenario(n, c, load_sessions(), R, rk, cate, bandit) for n, c in SCENARIOS.items()]
+
+
+def dot_flow(nodes: list[tuple[str, bool]], rankdir: str = "LR") -> str:
+    """Graphviz chain; node = (label, ok). Green = healthy / reached, red = guardrail or miss."""
+    d = [f'digraph G {{ rankdir={rankdir}; node [shape=box, style="rounded,filled", fontname=Helvetica, fontsize=10]; edge [color="#98a2b3"];']
+    for i, (lbl, ok) in enumerate(nodes):
+        d.append(f'n{i} [label="{lbl}", fillcolor="{"#c7f0d2" if ok else "#f8c9c9"}"];')
+        if i:
+            d.append(f"n{i - 1} -> n{i};")
+    return "\n".join(d + ["}"])
+
+
+def wrap(txt: str, w: int = 26) -> str:
+    import textwrap
+    return "\\n".join(textwrap.wrap(txt.replace('"', ""), w))
+
+
 with tabs[7]:
-    st.subheader("Pipeline")
-    st.graphviz_chart("""digraph G { rankdir=LR; node [shape=box, style=rounded, fontsize=11];
-      A [label="Guest at checkout\\n+ destination forecast"]; B [label="Randomize 50/50\\n(SRM check)"];
-      C [label="Control: static top-3"]; D [label="Treatment: ranker + bandit\\nweather-triggered top-3"];
-      E [label="Outcomes: AOV, attach,\\ncompletion, refund"]; F [label="Stats: CUPED/CUPAC, mSPRT,\\nBayes, hierarchical, CATE"]; G [label="Decision: ship / segment"];
-      A->B; B->C; B->D; C->E; D->E; E->F; F->G; }""")
-    t = R["timings_sec"]
-    st.dataframe(pd.DataFrame({"stage": list(t), "seconds": list(t.values())}), hide_index=True)
+    from src.flow import PIPELINE, global_metrics, journey_steps, pick_journeys, stage_metrics
+    if not (ROOT / "data" / "sessions.parquet").exists():
+        st.error("data/sessions.parquet missing - run `python data/synthetic_generator.py`.")
+        st.stop()
+    DF = load_sessions()
+    st.header("End-to-end flow")
+    st.markdown("Two flows, each with worked examples. **Flow A** follows individual guest checkouts through the funnel, "
+                "stage by stage, next to the arm's population rate. **Flow B** pushes a booking scenario "
+                "(forecast × property × guest segment) through all seven analysis stages with the metrics each stage's method produces.")
+
+    st.subheader("Overall experiment metrics")
+    st.dataframe(pd.DataFrame(global_metrics(R)), hide_index=True, use_container_width=True)
+    oc = st.columns(5)
+    oc[0].metric("AOV lift", f"{A['lift']['aov']['rel']:+.1%}", f"${A['lift']['aov']['abs']:+.2f}")
+    oc[1].metric("Bayes P(T>C)", f"{R['bayesian']['p_treatment_better']:.3f}")
+    oc[2].metric("CUPAC CI shrink", f"{R['variance_reduction']['aov']['cupac_xgboost']['ci_width_reduction_pct']:.0f}%")
+    oc[3].metric("LinUCB vs static", f"{R['bandits']['linucb']['lift_vs_static_pct']:+.0f}%")
+    oc[4].metric("Ranker p95 latency", f"{R['ranking']['latency_ms']['p95']:.1f} ms")
+    st.markdown("**Metrics produced at each analysis stage (whole experiment)**")
+    st.dataframe(pd.DataFrame(stage_metrics(R)), hide_index=True, use_container_width=True)
+
+    # ---- Flow A
+    st.subheader("Flow A - guest checkout journey (5 real sessions)")
+    for lbl, row in pick_journeys(DF):
+        steps = journey_steps(DF, row)
+        nodes = [(f"{sp['step']}\\n{wrap(sp['population'], 22)}", sp["ok"]) for sp in steps]
+        with st.container(border=True):
+            st.markdown(f"**{lbl}**  \nsession #{int(row.session_id)} · {'treatment' if row.variant else 'control'} · "
+                        f"{row.forecast_condition.replace('_', ' ')}")
+            st.graphviz_chart(dot_flow(nodes), use_container_width=True)
+            st.table(pd.DataFrame([{"Stage": sp["step"], "Reached / OK": "yes" if sp["ok"] else "no", "This session": sp["detail"],
+                                    "Arm population rate": sp["population"]} for sp in steps]).set_index("Stage"))
+
+    # ---- Flow B
+    st.subheader("Flow B - analysis pipeline (4 booking scenarios)")
+    st.caption("Stage boxes show each stage's headline metric (green = supports shipping, red = does not).")
+    traces = run_scenarios()
+    for tr in traces:
+        nodes = [(f"{s['stage']}\\n{wrap(s['headline'], 22)}", s["ok"]) for s in tr["stages"]]
+        with st.container(border=True):
+            c = tr["ctx"]
+            st.markdown(f"**{tr['name']}**  \n{c['forecast_condition'].replace('_', ' ')} · {c['property_type']} · {c['guest_segment']}")
+            st.graphviz_chart(dot_flow(nodes), use_container_width=True)
+            rows = [{"Stage": s["stage"], "Metric": k, "Value": v} for s in tr["stages"] for k, v in s["metrics"].items()]
+            st.table(pd.DataFrame(rows).set_index("Stage"))
+    st.markdown("**Scenario scorecard**")
+    st.dataframe(pd.DataFrame([t["scorecard"] for t in traces]), hide_index=True, use_container_width=True)
+    st.caption("CATE is the X-learner prediction at the segment's median covariates; truth is the generator's average individual effect, "
+               "so gaps show model shrinkage, not a bug in the flow.")
+    t_ = R["timings_sec"]
+    with st.expander("Pipeline run timings"):
+        st.dataframe(pd.DataFrame({"stage": list(t_), "seconds": list(t_.values())}), hide_index=True)

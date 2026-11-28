@@ -130,3 +130,21 @@ def test_api():
         a = c.post("/analyze-experiment", json={}).json()
         assert a["decision"].startswith("SHIP") and not a["srm_alert"]
         assert c.post("/analyze-experiment", json={"sessions_control": 50000, "sessions_treatment": 47000}).json()["srm_alert"]
+
+
+def test_end_to_end_flows(df):
+    import json
+    import torch
+    from src import flow
+    from src.bandits.contextual_bandits import MODEL_PATH
+    from src.causal_ml.meta_learners import load_model
+    from src.ranking import checkout_ranker as rk
+    if not (ROOT / "outputs" / "results_summary.json").exists() or not MODEL_PATH.exists():
+        pytest.skip("run run_all.py first")
+    S = json.loads((ROOT / "outputs" / "results_summary.json").read_text())
+    journeys = flow.pick_journeys(df)
+    assert len(journeys) >= 2 and all(len(flow.journey_steps(df, r)) == 7 for _, r in journeys)
+    tr = flow.trace_scenario("rain", flow.SCENARIOS["Rainy beach weekend, family with kids"], df, S, rk.load(),
+                             load_model(), torch.load(MODEL_PATH, map_location="cpu"))
+    assert len(tr["stages"]) == 7 and all(s["metrics"] and s["headline"] for s in tr["stages"])
+    assert len(flow.stage_metrics(S)) >= 8 and len(flow.global_metrics(S)) == 6

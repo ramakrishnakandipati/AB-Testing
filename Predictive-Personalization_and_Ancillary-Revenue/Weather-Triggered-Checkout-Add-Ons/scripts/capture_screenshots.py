@@ -29,7 +29,7 @@ CALLS = [("api_health", "GET", "/health", None), ("api_recommend_rain", "POST", 
 TABS = [("Overview", "streamlit_overview", 1500), ("Frequentist & CUPED", "streamlit_frequentist", 2600),
         ("Bayesian", "streamlit_bayesian", 1900), ("Sequential", "streamlit_sequential", 1000),
         ("Bandits & Ranker", "streamlit_bandits", 1700), ("Causal CATE", "streamlit_causal", 1700),
-        ("Live Checkout Simulator", "streamlit_live", 1000), ("End-to-End Flow", "streamlit_flow", 1000)]
+        ("Live Checkout Simulator", "streamlit_live", 1000), ("End-to-End Flow", "streamlit_flow", 16000)]
 
 
 def wait(url: str, timeout: int = 180) -> None:
@@ -49,6 +49,21 @@ def json_page(title: str, req: str, resp: object) -> str:
     return (f"<html><body style='font-family:Segoe UI,Arial;background:#0f172a;color:#e2e8f0;padding:24px;width:980px'>"
             f"<h2 style='color:#5eead4'>{html.escape(title)}</h2><h4>Request</h4><pre style='{box}'>{html.escape(req)}</pre>"
             f"<h4>Response</h4><pre style='{box}'>{html.escape(json.dumps(resp, indent=2)[:3800])}</pre></body></html>")
+
+
+FLOW_MARKS: dict[str, float] = {}
+
+
+def _split_flow() -> None:
+    """Crop the tall End-to-End Flow capture into overview / Flow A / Flow B images."""
+    from PIL import Image
+    f = OUT / "streamlit_flow.png"
+    im = Image.open(f).convert("RGB")
+    ys = [int(FLOW_MARKS[k]) - 20 for k in ("Overall experiment metrics", "Flow A", "Flow B")] + [im.height]
+    names = ["streamlit_flow_overview", "streamlit_flow_a_journeys", "streamlit_flow_b_pipeline"]
+    for n, a, b in zip(names, ys[:-1], ys[1:]):
+        im.crop((0, max(0, a), im.width, b)).save(OUT / f"{n}.png")
+    f.unlink()
 
 
 def _trim_whitespace() -> None:
@@ -79,8 +94,12 @@ def main() -> None:
             pg.goto(APP); pg.wait_for_selector("text=Weather-Triggered Checkout Add-Ons", timeout=90000); time.sleep(6)
             for tab, fn, h in TABS:
                 pg.set_viewport_size({"width": 1440, "height": h})
-                pg.get_by_role("tab", name=tab).click(); time.sleep(6)
+                pg.get_by_role("tab", name=tab).click(); time.sleep(20 if fn == "streamlit_flow" else 6)
                 pg.screenshot(path=OUT / f"{fn}.png", full_page=True)
+                if fn == "streamlit_flow":
+                    marks = {k: pg.get_by_role("heading", name=k).first.bounding_box()["y"]
+                             for k in ("Overall experiment metrics", "Flow A", "Flow B")}
+                    FLOW_MARKS.update(marks)
             # simulator: second scenario
             pg.set_viewport_size({"width": 1440, "height": 1000})
             pg.get_by_role("tab", name="Live Checkout Simulator").click(); time.sleep(3)
@@ -88,6 +107,7 @@ def main() -> None:
             pg.get_by_role("option", name="Sunny beach getaway (couple)").click(); time.sleep(5)
             pg.screenshot(path=OUT / "streamlit_live_sunny.png", full_page=True)
             b.close()
+        _split_flow()
         _trim_whitespace()
         print("screenshots saved to", OUT)
     finally:
