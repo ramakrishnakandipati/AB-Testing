@@ -678,6 +678,15 @@ CATE is the X-learner prediction at the segment's median covariates; truth is th
 
 <!-- SCREENSHOTS_END -->
 
+## Presentation
+
+`presentation/Weather_Triggered_Checkout_AddOns_End_to_End.pptx` (and a PDF copy) is a 76-slide deck: high-level documentation and end-to-end flow, overall / flow-level / stage-level metrics, every model compared across the flow, the Streamlit scenarios told as a story, an appendix, a glossary of domain / statistical / ML terms and an abbreviations table. Rebuild it after a benchmark run:
+
+```bash
+python presentation/make_crops.py          # crop dashboard screenshots into story panels
+python presentation/build_presentation.py  # writes the .pptx from results_summary.json + sessions.parquet
+```
+
 ## Notes and limits
 
 - Per-arm intercepts calibrate refund rates (4.8% -> 1.9%) and the slate-quality slope calibrates attach (18.5% -> 27.8%); spend and cart scalars make AOV exact.
