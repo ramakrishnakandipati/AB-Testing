@@ -840,7 +840,18 @@ Predicted uplift is the serving T-learner's mean over the slice; truth is the ge
 
 <!-- SCREENSHOTS_END -->
 
-## 7. Setup and run
+## 7. Presentation
+
+`presentation/THN_Predictive_Intent_Messaging_End_to_End.pptx` (and a PDF export) is a 128-slide deck: executive summary,
+table of contents, high-level end-to-end documentation, overall / flow-level / stage-level metrics, a comparison of every
+model across the flow, the Streamlit scenarios told as a story, an appendix and a glossary with abbreviations. Rebuild it with:
+
+```bash
+python presentation/make_crops.py
+python presentation/build_presentation.py
+```
+
+## 8. Setup and run
 
 ```bash
 pip install -r requirements.txt
@@ -862,7 +873,7 @@ curl -X POST http://127.0.0.1:8000/score-intent -H "Content-Type: application/js
   "rate_comparison_hover_count": 3, "scroll_velocity_up_spikes": 4, "idle_hesitation_sec": 6}'
 ```
 
-## 8. Caveats
+## 9. Caveats
 
 * **Simulated data.** Lifts and ADR deltas are calibrated to the stated targets; they say the pipeline recovers the
   planted effects, not that any real hotel will see them.
