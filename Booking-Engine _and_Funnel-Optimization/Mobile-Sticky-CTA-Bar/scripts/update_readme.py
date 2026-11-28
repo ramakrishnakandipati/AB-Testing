@@ -95,6 +95,50 @@ def metrics_md() -> str:
     return "\n".join(out)
 
 
+def flow_md() -> str:
+    import sys
+    sys.path.insert(0, str(ROOT))
+    import pandas as pd
+    from src.bandits.contextual_bandits import choose_arm, load_policy
+    from src.causal_ml.meta_learners import load_model, predict_cate
+    from src.flow import PIPELINE, SCENARIOS, global_metrics, journey_steps, pick_journeys, trace_scenario
+
+    S = json.loads((OUT / "results_summary.json").read_text())
+    df = pd.read_parquet(ROOT / "data" / "sessions.parquet")
+    m, pol = load_model(), load_policy()
+    out = ["Two flows, each with worked examples (same logic as the dashboard's **End-to-End Flow** tab).", "",
+           "**Overall experiment metrics**", "",
+           md_table(["Metric", "Control", "Treatment", "Lift"],
+                    [[r["Metric"], r["Control"], r["Treatment"], r["Lift"]] for r in global_metrics(S)]),
+           "", "### Flow A - visitor journey (4 real sessions)", ""]
+    for lbl, row in pick_journeys(df):
+        steps = journey_steps(df, row)
+        out += [f"**{lbl}** (session #{int(row.session_id)}, {'treatment' if row.variant else 'control'})", "",
+                "```mermaid", "flowchart LR"]
+        for i, sp in enumerate(steps):
+            cls = "ok" if sp["ok"] else "no"
+            nxt = f" --> a{i + 1}" if i < len(steps) - 1 else ""
+            out.append(f'  a{i}["{sp["step"]}<br/>{sp["population"].split(" / ")[0]}"]:::{cls}{nxt}')
+        out += ["  classDef ok fill:#c7f0d2,stroke:#2f9e44", "  classDef no fill:#f8c9c9,stroke:#c92a2a", "```", "",
+                md_table(["Stage", "Reached", "This session", "Arm population rate"],
+                         [[sp["step"], "yes" if sp["ok"] else "no", sp["detail"], sp["population"]] for sp in steps]), ""]
+    out += ["### Flow B - analysis pipeline (3 scenarios x 7 stages)", "", "```mermaid", "flowchart LR"]
+    out += [f'  p{i}["{t}<br/>{d}"]' + (f" --> p{i + 1}" if i < len(PIPELINE) - 1 else "") for i, (t, d) in enumerate(PIPELINE)]
+    out += ["```", ""]
+    traces = [trace_scenario(n, c, df, S, lambda x: predict_cate(m, [x])[0], lambda x: choose_arm(pol, x))
+              for n, c in SCENARIOS.items()]
+    for tr in traces:
+        out += [f"**{tr['name']}**", "", md_table(["Stage", "Headline", "Metrics"],
+                [[x["stage"], x["headline"], "; ".join(f"{k}: {v}" for k, v in x["metrics"].items())]
+                 for x in tr["stages"]]), ""]
+    cols = list(traces[0]["scorecard"])
+    out += ["**Overall scorecard across examples**", "", md_table(cols, [[t["scorecard"][c] for c in cols] for t in traces]), "",
+            "_Reading it:_ segment-level tests are noisy (1.9k-5k sessions), so decisions should rest on the pooled Bayesian, "
+            "CATE and bandit stages. Per-segment CATE predictions can overshoot ground truth, and the bandit does not always "
+            "match the oracle arm."]
+    return "\n".join(out)
+
+
 def gallery(folder: Path) -> str:
     files = sorted(folder.glob("*.png"))
     return "\n\n".join(f"**{f.stem.replace('_', ' ').title()}**\n\n![{f.stem}](outputs/{folder.name}/{f.name})"
@@ -106,6 +150,8 @@ def main() -> None:
     t = inject(t, "MERMAID", MERMAID)
     if (OUT / "results_summary.json").exists():
         t = inject(t, "METRICS", metrics_md())
+    if (OUT / "results_summary.json").exists() and (ROOT / "data" / "sessions.parquet").exists():
+        t = inject(t, "FLOW", flow_md())
     t = inject(t, "PLOTS", gallery(OUT / "plots"))
     t = inject(t, "SCREENSHOTS", gallery(OUT / "screenshots"))
     README.write_text(t, encoding="utf-8")

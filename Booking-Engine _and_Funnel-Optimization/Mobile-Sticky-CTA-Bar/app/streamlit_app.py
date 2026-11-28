@@ -73,26 +73,65 @@ with tabs[0]:
 
 # ---------------------------------------------------------------- flow
 with tabs[1]:
-    st.subheader("From raw sessions to a ship / route decision")
-    st.markdown("""
-1. **Generate / ingest** 95k sessions (GPU) → SRM diagnostic
-2. **Frequentist** z-test, Welch, Mann-Whitney, delta-method step ratios; **CUPED / CUPAC** variance reduction
-3. **Sequential** mSPRT & O'Brien-Fleming: when could we have stopped?
-4. **Bayesian** Beta-Binomial (P(beat control), expected loss) + hierarchical SVI over segment × OS × viewport
-5. **Survival** scroll-depth hazard: where does the control lose partners?
-6. **Causal ML** S/T/X/R, DML, Causal Forest, TARNet/DragonNet → who benefits?
-7. **Contextual bandits** → adaptive trigger rule (static / immediate / smart-scroll)
-""")
-    rows = []
-    for k, lbl in [("cta_clicked", "CTA click"), ("registration_started", "Registration start"),
-                   ("lower_funnel_completed", "Onboarding completed")]:
-        z = S["frequentist_tests"]["proportions"][k]
-        rows.append({"KPI": lbl, "control": z["p_control"], "treatment": z["p_treatment"], "rel lift": z["rel_lift"],
-                     "z-test p": z["p_value"]})
-    st.dataframe(pd.DataFrame(rows).style.format({"control": "{:.2%}", "treatment": "{:.2%}", "rel lift": "{:+.1%}",
-                                                  "z-test p": "{:.1e}"}), use_container_width=True)
-    st.table(pd.DataFrame(S["timings_sec"].items(), columns=["stage", "runtime (s)"]))
-    st.image(str(OUT / "plots" / "funnel.png"))
+    from src.flow import PIPELINE, SCENARIOS, global_metrics, journey_steps, pick_journeys, trace_scenario
+    from src.bandits.contextual_bandits import choose_arm, load_policy
+    from src.causal_ml.meta_learners import load_model, predict_cate
+
+    st.header("End-to-end flow")
+    st.markdown("Two flows, each with worked examples: **A** follows individual partner sessions through the funnel; "
+                "**B** pushes a visitor scenario through all seven analysis stages with the metrics each stage produces.")
+    st.subheader("Overall experiment metrics")
+    st.dataframe(pd.DataFrame(global_metrics(S)), use_container_width=True, hide_index=True)
+    oc = st.columns(4)
+    oc[0].metric("Registration start lift", f"{S['headline']['registration_started']['rel_lift']:+.1%}")
+    oc[1].metric("P(sticky > control)", f"{S['bayesian']['registration_started']['prob_treatment_beats_control']:.3f}")
+    oc[2].metric("Late-scroll hazard ratio", f"{S['survival']['treatment_vs_control_late_hazard_ratio']:.1f}x")
+    oc[3].metric("Bandit regret vs uniform", f"{S['bandits']['policies']['thompson']['total_regret']:.0f} vs "
+                 f"{S['bandits']['policies']['uniform']['total_regret']:.0f}")
+
+    # ---- Flow A
+    st.subheader("Flow A - visitor journey (4 real sessions)")
+    for lbl, row in pick_journeys(DF):
+        steps = journey_steps(DF, row)
+        dot = ["digraph G { rankdir=LR; node [shape=box, style=\"rounded,filled\", fontname=Helvetica, fontsize=10];"]
+        for i, sp in enumerate(steps):
+            col = "#c7f0d2" if sp["ok"] else "#f8c9c9"
+            dot.append(f'n{i} [label="{sp["step"]}\n{sp["population"].split(" / ")[0]}", fillcolor="{col}"];')
+            if i:
+                dot.append(f"n{i - 1} -> n{i};")
+        dot.append("}")
+        with st.container(border=True):
+            st.markdown(f"**{lbl}**  \nsession #{int(row.session_id)} · arm: {'treatment' if row.variant else 'control'}")
+            st.graphviz_chart("\n".join(dot), use_container_width=True)
+            st.dataframe(pd.DataFrame([{"Stage": sp["step"], "Reached": "yes" if sp["ok"] else "no", "This session": sp["detail"],
+                                        "Arm population rate": sp["population"]} for sp in steps]),
+                         use_container_width=True, hide_index=True)
+
+    # ---- Flow B
+    st.subheader("Flow B - analysis pipeline (3 scenarios x 7 stages)")
+    _m, _pol = load_model(), load_policy()
+    traces = [trace_scenario(n, c, DF, S, lambda x: predict_cate(_m, [x])[0], lambda x: choose_arm(_pol, x))
+              for n, c in SCENARIOS.items()]
+    for tr in traces:
+        with st.container(border=True):
+            st.markdown(f"**{tr['name']}**")
+            dot = ["digraph G { rankdir=LR; node [shape=box, style=\"rounded,filled\", fillcolor=\"#dbe8ff\", fontname=Helvetica, fontsize=10];"]
+            for i, s_ in enumerate(tr["stages"]):
+                dot.append(f'n{i} [label="{s_["stage"]}\n{s_["headline"]}"];')
+                if i:
+                    dot.append(f"n{i - 1} -> n{i};")
+            dot.append("}")
+            st.graphviz_chart("\n".join(dot), use_container_width=True)
+            cols = st.columns(len(tr["stages"]))
+            for col, s_ in zip(cols, tr["stages"]):
+                col.markdown(f"**{s_['stage']}**")
+                for k, v in s_["metrics"].items():
+                    col.caption(f"{k}: **{v}**")
+    st.subheader("Overall scorecard across examples")
+    st.dataframe(pd.DataFrame([t["scorecard"] for t in traces]), use_container_width=True, hide_index=True)
+    st.caption("Segment-level tests are noisy (1.9k-5k sessions each); the pooled Bayesian and CATE stages stabilise them, "
+               "but per-segment CATE predictions can still be inflated versus ground truth - decisions should use the pooled/bandit stages, "
+               "not a single segment z-test.")
 
 # ---------------------------------------------------------------- frequentist
 with tabs[2]:

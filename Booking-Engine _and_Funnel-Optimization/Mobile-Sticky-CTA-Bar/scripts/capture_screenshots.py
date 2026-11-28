@@ -26,7 +26,7 @@ FUNNEL = {"control": {"sessions": 47500, "cta_clicks": 3230, "registrations": 19
 CALLS = [("api_health", "GET", "/health", None), ("api_analyze_funnel", "POST", "/analyze-funnel", FUNNEL),
          ("api_predict_uplift", "POST", "/predict-uplift", {"visitors": [CTX]}),
          ("api_bandit_policy", "POST", "/bandit-policy", {"context": CTX})]
-TABS = [("Executive Overview", "streamlit_overview", 1700), ("End-to-End Flow", "streamlit_flow", 1500),
+TABS = [("Executive Overview", "streamlit_overview", 1700), ("End-to-End Flow", "streamlit_flow", 7500),
         ("Frequentist & Sequential", "streamlit_frequentist", 3000), ("Bayesian & Survival", "streamlit_bayes_survival", 3000),
         ("Causal ML & HTE", "streamlit_causal", 2400), ("Bandit Policy", "streamlit_bandit", 1500),
         ("Live Scenario Simulator", "streamlit_live", 1300)]
@@ -51,6 +51,16 @@ def json_page(title: str, req: str, resp: object) -> str:
             f"<h4>Response</h4><pre style='{box}'>{html.escape(json.dumps(resp, indent=2)[:3800])}</pre></body></html>")
 
 
+def _trim_whitespace() -> None:
+    """Crop blank space below the content of tall Streamlit screenshots."""
+    from PIL import Image, ImageChops
+    for f in OUT.glob("streamlit_*.png"):
+        im = Image.open(f).convert("RGB")
+        bbox = ImageChops.difference(im, Image.new("RGB", im.size, (255, 255, 255))).getbbox()
+        if bbox:
+            im.crop((0, 0, im.width, min(im.height, bbox[3] + 40))).save(f)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     procs = [subprocess.Popen([sys.executable, "-m", "uvicorn", "api.main:app", "--port", "8000", "--log-level", "warning"], cwd=ROOT),
@@ -70,9 +80,10 @@ def main() -> None:
             pg.goto(APP); pg.wait_for_selector("text=Executive Overview", timeout=90000); time.sleep(5)
             for tab, fn, h in TABS:
                 pg.set_viewport_size({"width": 1440, "height": h})   # Streamlit scrolls inside its own container
-                pg.get_by_role("tab", name=tab).click(); time.sleep(5)
+                pg.get_by_role("tab", name=tab).click(); time.sleep(12 if fn == "streamlit_flow" else 5)
                 pg.screenshot(path=OUT / f"{fn}.png", full_page=True)
             b.close()
+        _trim_whitespace()
         print("screenshots saved to", OUT)
     finally:
         for p in procs:
