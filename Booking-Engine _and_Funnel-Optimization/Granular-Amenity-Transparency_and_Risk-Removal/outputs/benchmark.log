@@ -1,0 +1,50 @@
+2026-11-28 01:43:13,712 gpu_backend INFO [synthetic_generator] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:43:13,862 synthetic_generator INFO solved booking params: scale=0.01778 risk_lift=0.2143 scarcity_alone_lift=0.1400 synergy=0.15
+2026-11-28 01:43:14,154 benchmark INFO frequentist
+2026-11-28 01:43:14,160 gpu_backend INFO [cuped] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:43:14,195 gpu_backend INFO [cuped] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:43:14,207 gpu_backend INFO [cuped] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:43:14,221 gpu_backend INFO [cuped] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:43:14,225 benchmark INFO sequential
+2026-11-28 01:43:14,316 benchmark INFO multiple testing
+2026-11-28 01:43:14,381 benchmark INFO bayesian
+2026-11-28 01:43:14,387 gpu_backend INFO [beta_binomial] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:43:14,437 gpu_backend INFO [beta_binomial] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:43:14,445 gpu_backend INFO [beta_binomial] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:43:14,449 gpu_backend INFO [hierarchical_ab] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:00,623 benchmark INFO bandits
+2026-11-28 01:44:00,623 gpu_backend INFO [contextual_bandits] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:02,719 benchmark INFO interaction
+2026-11-28 01:44:02,905 benchmark INFO causal ml: risk
+2026-11-28 01:44:02,973 gpu_backend INFO [meta_learners] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:03,486 benchmark INFO S-Learner: corr=0.592 auuc_true=55.88
+2026-11-28 01:44:04,330 benchmark INFO T-Learner: corr=0.299 auuc_true=29.05
+2026-11-28 01:44:06,413 benchmark INFO X-Learner: corr=0.335 auuc_true=33.66
+2026-11-28 01:44:08,549 benchmark INFO R-Learner: corr=0.280 auuc_true=31.17
+2026-11-28 01:44:08,860 benchmark INFO T-Learner (LightGBM): corr=0.316 auuc_true=29.64
+2026-11-28 01:44:13,585 benchmark INFO T-Learner (CatBoost-GPU): corr=0.313 auuc_true=34.62
+2026-11-28 01:44:14,435 gpu_backend INFO [dml] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:15,880 benchmark INFO LinearDML: corr=0.569 auuc_true=54.61
+2026-11-28 01:44:15,883 gpu_backend INFO [causal_forest] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:19,982 benchmark INFO CausalForestDML: corr=0.497 auuc_true=48.69
+2026-11-28 01:44:19,984 gpu_backend INFO [TARNet] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:24,321 benchmark INFO TARNet: corr=0.487 auuc_true=41.34
+2026-11-28 01:44:24,324 gpu_backend INFO [DragonNet] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:31,198 benchmark INFO DragonNet: corr=0.424 auuc_true=37.34
+2026-11-28 01:44:31,235 benchmark INFO causal ml: risk_plus_scarcity
+2026-11-28 01:44:31,273 gpu_backend INFO [meta_learners] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:31,843 benchmark INFO S-Learner: corr=0.808 auuc_true=57.57
+2026-11-28 01:44:32,926 benchmark INFO T-Learner: corr=0.395 auuc_true=29.48
+2026-11-28 01:44:35,171 benchmark INFO X-Learner: corr=0.368 auuc_true=31.66
+2026-11-28 01:44:37,422 benchmark INFO R-Learner: corr=0.277 auuc_true=27.21
+2026-11-28 01:44:37,621 benchmark INFO T-Learner (LightGBM): corr=0.321 auuc_true=28.13
+2026-11-28 01:44:42,048 benchmark INFO T-Learner (CatBoost-GPU): corr=0.264 auuc_true=30.70
+2026-11-28 01:44:42,050 gpu_backend INFO [dml] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:43,076 benchmark INFO LinearDML: corr=0.709 auuc_true=53.54
+2026-11-28 01:44:43,079 gpu_backend INFO [causal_forest] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:45,286 benchmark INFO CausalForestDML: corr=0.717 auuc_true=54.20
+2026-11-28 01:44:45,289 gpu_backend INFO [TARNet] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:47,484 benchmark INFO TARNet: corr=0.678 auuc_true=50.26
+2026-11-28 01:44:47,487 gpu_backend INFO [DragonNet] device=cuda (NVIDIA GeForce RTX 3090) | xgboost=cuda | catboost=GPU | cupy=None cuml=None
+2026-11-28 01:44:50,850 benchmark INFO DragonNet: corr=0.683 auuc_true=49.47
+2026-11-28 01:44:53,127 benchmark INFO done in 97s -> D:\Ramakrishna_D\Python\GitProjects\AB-Testing\Booking-Engine _and_Funnel-Optimization\Granular-Amenity-Transparency_and_Risk-Removal\outputs\results_summary.json

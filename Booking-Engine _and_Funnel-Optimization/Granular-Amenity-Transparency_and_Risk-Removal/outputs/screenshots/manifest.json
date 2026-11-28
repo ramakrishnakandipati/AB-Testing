@@ -1,0 +1,18 @@
+[
+ "api_swagger_overview.png",
+ "api_health.png",
+ "api_predict_uplift.png",
+ "api_bandit_allocate.png",
+ "api_analyze_experiment.png",
+ "api_srm_check.png",
+ "ui_overview.png",
+ "ui_experiment_analyzer.png",
+ "ui_frequentist___cuped.png",
+ "ui_sequential.png",
+ "ui_multiple_testing.png",
+ "ui_bayesian.png",
+ "ui_bandits.png",
+ "ui_uplift___cate.png",
+ "ui_interactions___guardrails.png",
+ "ui_scenario_srm_incident.png"
+]

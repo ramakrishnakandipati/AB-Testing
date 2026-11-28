@@ -1,0 +1,37 @@
+seed: 42
+gpu:
+  enabled: true            # falls back to CPU automatically if CUDA is unavailable
+  xgboost_device: cuda
+  catboost_task_type: GPU
+data:
+  n_sessions: 120000
+  n_background_tests: 1000
+  background_null_share: 0.92
+  background_n_per_arm: 30000
+experiments:
+  hero_visual:
+    control_ctr: 0.12
+    relative_lift: 0.17        # 12.00% -> 14.04%
+  risk_transparency:
+    control_cvr: 0.024
+    treated_cvr: 0.0315        # +31.25% relative
+  scarcity_cue:
+    relative_lift: 0.14
+    synergy_with_risk: 0.15    # extra multiplicative lift when both shown
+  cancellation:
+    base_rate: 0.20
+    risk_transparency_delta: 0.04   # free-cancel badge raises cancellations
+    scarcity_delta: -0.01
+guardrails:
+  srm_p_threshold: 0.001
+  max_cancellation_increase_abs: 0.06
+  min_net_revenue_per_session_delta: 0.0
+bayesian:
+  prior_alpha: 1.0
+  prior_beta: 1.0
+  mc_samples: 200000
+sequential:
+  alpha: 0.05
+  mixture_variance: 0.0004
+multiple_testing:
+  alpha: 0.05
