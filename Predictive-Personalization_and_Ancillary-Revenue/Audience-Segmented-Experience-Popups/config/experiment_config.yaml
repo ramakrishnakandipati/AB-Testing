@@ -1,0 +1,89 @@
+experiment:
+  name: audience_segmented_experience_popups
+  platform: Optimizely
+  hypothesis: >
+    Serving the identical offer (15% off + complimentary breakfast on 2+ night stays) through audience-specific
+    triggers and framing (first-time browsers, loyalty members, cart abandoners) instead of a site-wide blanket
+    modal cuts dismissal/bounce friction and lifts booking conversion ~3.13x at the same discount budget.
+  n_sessions: 110000
+  seed: 42
+  duration_days: 14
+  alpha: 0.05
+  srm_alert_p: 0.001
+  variants:
+    0: "Control (site-wide blanket modal, 3s after landing)"
+    1: "Treatment (audience-segmented experience popups)"
+
+offer:
+  discount_pct: 0.15
+  headline: "15% Off + Complimentary Breakfast on 2+ Night Stays"
+  min_nights: 2
+  breakfast_cost_usd: 14.0
+
+segments: [First_Time_Browser, Loyalty_Member, Cart_Abandoner]
+segment_mix: [0.48, 0.30, 0.22]
+tiers: [None, Silver, Gold, Platinum]
+loyalty_tier_mix: [0.55, 0.30, 0.15]          # Silver / Gold / Platinum among members
+devices: [Mobile_Web, Mobile_App, Desktop]
+device_mix:                                   # per segment
+  First_Time_Browser: [0.52, 0.10, 0.38]
+  Loyalty_Member:     [0.25, 0.35, 0.40]
+  Cart_Abandoner:     [0.40, 0.15, 0.45]
+funnel_stages: [Browse, Search, Rate_Select, Checkout]
+
+trigger_rules:
+  control_delay_sec: 3
+  browser_engagement_sec: 35
+  browser_scroll_pct: 50
+  loyalty_event: login_or_search
+  abandoner_requires: exit_intent_and_checkout
+
+targets:
+  cvr:                       # per segment: [control, treatment]
+    First_Time_Browser: [0.0095, 0.0265]
+    Loyalty_Member:     [0.0240, 0.0680]
+    Cart_Abandoner:     [0.0192, 0.0772]
+  pooled_cvr: {control: 0.0160, treatment: 0.0501}
+  rel_lift: 2.131
+  modal_shown: {control: 0.960, treatment: 0.545}
+  dismissed_given_shown: {control: 0.784, treatment: 0.241}
+  immediate_bounce: {control: 0.342, treatment: 0.148}
+
+economics:
+  adr_usd: 320.0
+  nights_mean: 2.6
+  margin_rate: 0.38            # contribution margin on room revenue before promo
+
+guardrails:
+  max_bounce_delta_abs: 0.0      # bounce must not rise
+  max_dismissal_delta_abs: 0.0
+  min_margin_per_visitor_delta: 0.0
+
+variance_reduction:
+  cupac_folds: 5
+
+sequential:
+  n_looks: 14
+  mixing_sd_frac: 0.10
+
+bayesian:
+  n_draws: 2000000
+  svi_steps: 1500
+
+bandits:
+  n_rounds: 60000
+  linucb_alpha: 0.5
+
+causal_ml:
+  cross_fit_folds: 5
+  quadrant_tau_threshold: 0.01
+  sure_thing_p0: 0.03
+
+bootstrap:
+  n_resamples: 10000
+
+gpu:
+  use_gpu: true
+  xgboost_device: cuda
+  catboost_task_type: GPU
+  lightgbm_device: cpu
