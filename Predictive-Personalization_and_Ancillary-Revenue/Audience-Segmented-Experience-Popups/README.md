@@ -756,6 +756,14 @@ cuML and CuPy are optional and auto-detected; without them the classifier and cl
 | `POST /predict-uplift` | Batch CATE, quadrant and suppress flag |
 | `POST /analyze-experiment` | From raw arm counts: SRM, z, Fisher, Fieller CI, Bayesian P(T>C), guardrails, ship decision |
 
+## Presentation
+
+`presentation/Audience_Segmented_Popups_End_to_End.pptx` (and `.pdf`): a 93-slide end-to-end deck with a table of contents,
+high-level documentation, the nine-stage flow, overall / stage-level / flow-level metrics, a comparison of every model
+(12 CATE models, 4 bandits, CUPED/CUPAC variants, sequential and Bayesian methods), the Streamlit dashboard told as a
+story (6 visitor journeys, 4 scenarios, popup-simulator presets, API calls), a decision section, an appendix and a
+glossary with abbreviations. Rebuild with `python presentation/make_crops.py && python presentation/build_presentation.py`.
+
 ## Method notes and caveats
 
 - **Calibration.** Each segment x arm CVR, the shown rate, dismissal and bounce are hit on the realised sample.
