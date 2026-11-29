@@ -1,4 +1,5 @@
-"""Capture the live FastAPI Swagger UI (executed calls) and every Streamlit tab with headless Chromium.
+"""Capture the live FastAPI Swagger UI (executed calls) and every Streamlit tab with headless Chromium
+(the tall End-to-End Flow tab is captured once and cropped into four images).
 
     python scripts/capture_screenshots.py      (needs a finished benchmark; `playwright install chromium`)
 
@@ -83,6 +84,42 @@ def open_tab(pg, name: str) -> None:
     settle(pg)
 
 
+FLOW_TAB = "7 End-to-End Flow"
+
+
+def streamlit_flow(pg) -> None:
+    """Capture the very tall End-to-End Flow tab once, then crop it into overview / Flow A / Flow B (Wailea) / Flow B (Revinate)."""
+    from PIL import Image
+    pg.set_viewport_size({"width": 1440, "height": 30000})
+    pg.get_by_role("tab", name=FLOW_TAB).click()
+    pg.wait_for_selector("text=Scenario scorecard", timeout=240000)
+    pg.wait_for_function("() => document.querySelectorAll('[data-testid=stGraphVizChart] svg').length >= 12", timeout=240000)
+    settle(pg, 8)                                    # Graphviz diagrams render client-side
+    full = OUT / "08_flow_full.png"
+    pg.screenshot(path=full, full_page=True)
+    top = lambda loc: loc.first.bounding_box()["y"]                                              # noqa: E731
+    y_head = top(pg.get_by_role("heading", name="End-to-end flow"))
+    y_a, y_b = top(pg.get_by_role("heading", name="Flow A")), top(pg.get_by_role("heading", name="Flow B"))
+    # the bordered st.container around each diagram: nearest ancestor of the chart with a solid border
+    bb = pg.evaluate("""() => Array.from(document.querySelectorAll('[data-testid=stGraphVizChart]')).map(g => {
+        for (let e = g.parentElement; e && e !== document.body; e = e.parentElement) {
+            const cs = getComputedStyle(e);
+            if (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle === 'solid') { const r = e.getBoundingClientRect(); return {y: r.top + window.scrollY, height: r.height}; }
+        }
+        return null; })""")
+    assert len(bb) == 12 and all(bb), f"expected 12 bordered flow containers, found {bb}"
+    journeys, scen = bb[:6], bb[6:]
+    y_end = pg.get_by_text("Pipeline run timings").first.bounding_box()["y"]
+    im = Image.open(full).convert("RGB")
+    cuts = {"08a_streamlit_flow_overview.png": (y_head - 20, y_a - 12),
+            "08b_streamlit_flow_a_journeys.png": (y_a - 12, y_b - 12),
+            "08c_streamlit_flow_b_hotel_wailea.png": (y_b - 12, scen[2]["y"] + scen[2]["height"] + 12),
+            "08d_streamlit_flow_b_revinate_scorecard.png": (scen[3]["y"] - 12, y_end - 6)}
+    for name, (y0, y1) in cuts.items():
+        im.crop((0, max(0, int(y0)), im.width, min(im.height, int(y1)))).save(OUT / name)
+    full.unlink()
+
+
 def trim(f: Path) -> None:
     from PIL import Image, ImageChops
     im = Image.open(f).convert("RGB")
@@ -119,6 +156,7 @@ def main() -> None:
                                                             "06_streamlit_bandits_survival.png", "07_streamlit_causal_ml_fatigue_policy.png"])):
                 open_tab(pg, tab)
                 pg.screenshot(path=OUT / fname, full_page=True)
+            streamlit_flow(pg)
             b.close()
         for f in OUT.glob("0[2-9]*_*.png"):
             trim(f)

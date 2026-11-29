@@ -393,3 +393,82 @@ def test_api_validation_and_latency(client):
         client.post("/predict-uplift", json=body)
         lat.append(time.perf_counter() - t0)
     assert np.percentile(lat, 95) < 0.15, np.percentile(lat, 95)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# end-to-end flow (src/flow.py, the dashboard's seventh tab and README section 7)
+# ---------------------------------------------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def flow():
+    from src import flow as FL
+    return FL
+
+
+def test_batch_serving_matches_single_row(df):
+    """The vectorised uplift / send-day predictors used by the flows must agree with the single-guest API functions."""
+    from api import schemas as S
+    import api.main as A
+    from src.causal_ml import serving as SV
+    from src.survival import repeat_booking_hazard as RH
+    bundle = SV.load_bundle()
+    g = df[df.property_cohort == WL].sample(40, random_state=3)
+    batch = SV.predict_uplift_batch(bundle, WL, g)
+    book, send = RH.predict_send_days(bundle["survival"], g)
+    for i in range(5):
+        one = A.predict_uplift(S.GuestFeatures(**g.iloc[i][[f for f in S.GuestFeatures.model_fields]].to_dict()))
+        assert one.uplift == pytest.approx(batch.uplift.iloc[i], abs=1e-6)
+        assert one.net_value_usd == pytest.approx(batch.net_value_usd.iloc[i], abs=1e-4)
+        assert one.quadrant == batch.quadrant.iloc[i]
+        assert one.send_timing["predicted_booking_day"] == pytest.approx(book[i]) and one.send_timing["optimal_send_day"] == pytest.approx(send[i])
+
+
+def test_flow_a_contact_journeys(df, R, flow):
+    js = flow.pick_journeys(df, R)
+    assert len(js) == 6
+    assert {r.property_cohort for _, r in js} == {WL, RV} and {int(r.campaign_type) for _, r in js} == {0, 1}
+    assert sum(r.property_cohort == WL for _, r in js) >= 2 and sum(r.property_cohort == RV for _, r in js) >= 2
+    for _, row in js:
+        steps = flow.journey_steps(df, row, R)
+        assert len(steps) == 12
+        assert all(x["ok"] in (True, False, None) and x["detail"] and x["population"] and x["short"] for x in steps)
+        assert steps[0]["step"] == "Contact & campaign" and steps[-1]["step"].startswith("Ground truth")
+        micro = int(row.campaign_type) == 1
+        assert ("below the 5,000 cap" in steps[0]["detail"]) == micro                      # micro audiences are always under the cap
+        timing = next(x for x in steps if x["step"].startswith("Send timing"))
+        assert (timing["ok"] is None) == (row.property_cohort == RV)                        # the survival model is Hotel Wailea only
+        got = next(x for x in steps if x["step"] in (flow.PRIMARY_LABEL[WL], flow.PRIMARY_LABEL[RV]))
+        assert got["ok"] == bool(row.y_primary == 1)
+    assert any(x["ok"] is False for _, r in js for x in flow.journey_steps(df, r, R))      # the examples include misses, not only wins
+
+
+def test_flow_b_cohort_pipelines(df, R, flow):
+    traces = [flow.trace_scenario(n, c, df, R) for n, c in flow.SCENARIOS.items()]
+    assert len(traces) == 6 and sum(t["ctx"]["tier"] == WL for t in traces) >= 2 and sum(t["ctx"]["tier"] == RV for t in traces) >= 2
+    cohorts = {c["cohort_id"]: c for c in R["cohorts"]}
+    for t in traces:
+        assert [s["stage"] for s in t["stages"]] == [p[0] for p in flow.PIPELINE]
+        assert all(s["metrics"] and s["headline"] and s["ok"] in (True, False, None) for s in t["stages"])
+        c = cohorts[t["ctx"]["cohort_id"]]
+        freq = next(s for s in t["stages"] if s["stage"].endswith("Frequentist"))["metrics"]
+        prim = next(v for k, v in freq.items() if "C -> T" in k and k.split(" C")[0] not in ("Open", "CTR", "Unsubscribe"))
+        assert f"{100 * c['primary_control']:.2f}% -> {100 * c['primary_treatment']:.2f}%" in prim        # flow numbers equal the benchmark's cohort table
+        surv = next(s for s in t["stages"] if s["stage"].endswith("Survival timing"))
+        assert (surv["ok"] is None) == (t["ctx"]["tier"] == RV)
+        dec = t["stages"][-1]
+        assert dec["headline"].startswith(("SHIP", "HOLD")) and t["scorecard"]["Decision"] == dec["headline"][:4]
+    decisions = {t["scorecard"]["Decision"] for t in traces}
+    assert decisions == {"SHIP", "HOLD"}                                                       # a strong cohort ships, the no-signal cohort is held
+
+
+def test_flow_overall_metrics_and_diagrams(R, flow):
+    gm = {r["Metric"]: r for r in flow.global_metrics(R)}
+    conv = gm["Revinate benchmark: email conversion (primary)"]
+    assert conv["Blast (control)"] == "0.22%" and conv["Micro-segment"] == "2.21%" and conv["Change"].startswith("10.0")
+    assert gm["Revinate benchmark: unsubscribe rate"]["Change"] == "-72%" and gm["Hotel Wailea: repeat-guest rate (primary)"]["Micro-segment"] == "12.82%"
+    sm = flow.stage_metrics(R)
+    assert len(sm) == 12 and all(r["Revinate benchmark"] and r["Hotel Wailea"] and r["Verdict"] for r in sm)
+    nodes = [("A<1", True), ("B", False), ("C", None), ("D", True), ("E", True), ("F", True), ("G", True)]
+    mm, dot = flow.mermaid_chain(nodes), flow.dot_chain(nodes)
+    assert mm.count(":::ok") == 5 and mm.count(":::bad") == 1 and mm.count(":::na") == 1 and "&lt;" in mm and "A<1" not in mm
+    assert dot.count("fillcolor") == 7 and dot.count("rank=same") == 2
+

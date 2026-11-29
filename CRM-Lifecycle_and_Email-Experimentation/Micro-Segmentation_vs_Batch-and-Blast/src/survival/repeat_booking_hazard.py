@@ -346,9 +346,9 @@ def fit_serving(df: pd.DataFrame, cfg: dict) -> dict:
             "horizon": horizon, "nurture_lead_days": cfg["generator"]["nurture_lead_days"]}
 
 
-def predict_send_day(bundle: dict, row: pd.DataFrame) -> dict:
-    """Optimal send day for one guest (treated scenario) on CPU: peak of the predicted booking-time density minus the lead."""
-    X, cols = D.design_matrix(row)
+def predict_send_days(bundle: dict, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Predicted booking day (peak of the treated-scenario booking-time density) and optimal send day, for MANY guests on CPU."""
+    X, cols = D.design_matrix(df)
     idx = [cols.index(c) for c in bundle["cols"]]
     x = np.c_[(X[:, idx] - bundle["mu"]) / bundle["sd"], np.ones(len(X))].astype(np.float32)
     net = DTHazard(bundle["dim"], bundle["n_int"])
@@ -359,5 +359,11 @@ def predict_send_day(bundle: dict, row: pd.DataFrame) -> dict:
         dens = torch.cat([torch.ones(len(x), 1), survival_from_hazard(h)[:, :-1]], 1) * h
     peak = dens.argmax(1).numpy()
     book = np.minimum((peak + 0.5) * bundle["step"], bundle["horizon"] - 1)
+    return book, np.maximum(book - bundle["nurture_lead_days"], 1)
+
+
+def predict_send_day(bundle: dict, row: pd.DataFrame) -> dict:
+    """Optimal send day for one guest (treated scenario) on CPU: peak of the predicted booking-time density minus the lead."""
+    book, send = predict_send_days(bundle, row)
     # the hazard network is used for TIMING only; the repeat probability comes from the uplift model (one probability per response)
-    return {"predicted_booking_day": float(book[0]), "optimal_send_day": float(max(book[0] - bundle["nurture_lead_days"], 1))}
+    return {"predicted_booking_day": float(book[0]), "optimal_send_day": float(send[0])}

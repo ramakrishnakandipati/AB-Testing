@@ -1,4 +1,4 @@
-"""Inject metrics tables, Mermaid diagrams, plots and screenshots into README.md (idempotent; markers are <!-- TAG_START/END -->).
+"""Inject metrics tables, Mermaid diagrams, the end-to-end flows, plots and screenshots into README.md (idempotent; markers are <!-- TAG_START/END -->).
 
     python scripts/update_readme.py
 """
@@ -29,7 +29,7 @@ flowchart LR
   S5 --> R
   S6 --> R
   R --> A["FastAPI<br/>/analyze-campaign /assign-microsegment<br/>/predict-uplift /health"]
-  R --> D["Streamlit dashboard<br/>6 tabs, CRM Campaign Builder"]
+  R --> D["Streamlit dashboard<br/>7 tabs: CRM Campaign Builder, end-to-end flow"]
 ```"""
 
 MERMAID_FLOW = """```mermaid
@@ -212,12 +212,58 @@ def plots_md(s):
     return "\n\n".join(f"**{CAPTIONS.get(f.name[:2], f.stem)}**\n\n<img src=\"outputs/plots/{f.name}\" width=\"900\">" for f in items)
 
 
+def flow_md(s) -> str:
+    """End-to-end flows rebuilt from src/flow.py, so the README and the Streamlit tab always show the same numbers."""
+    import pandas as pd
+    from src import flow as FL
+    df = pd.read_parquet(ROOT / "data" / "crm_sends.parquet")
+    cell = lambda v: str(v).replace("|", "\\|")                                                     # noqa: E731
+    tbl = lambda h, rows: md_table(h, [[cell(c) for c in r] for r in rows])                          # noqa: E731
+    gm, sm = FL.global_metrics(s), FL.stage_metrics(s)
+    img = lambda f: f'<img src="outputs/screenshots/{f}" width="900">'                                # noqa: E731
+    out = ["### Overall experiment metrics", "",
+           tbl(["Metric", "Blast (control)", "Micro-segment", "Change"], [[r["Metric"], r["Blast (control)"], r["Micro-segment"], r["Change"]] for r in gm]), "",
+           "### Metrics produced at each analysis stage (whole experiment)", "",
+           tbl(["Stage", "Revinate benchmark", "Hotel Wailea", "Verdict"], [[r["Stage"], r["Revinate benchmark"], r["Hotel Wailea"], r["Verdict"]] for r in sm]), "",
+           img("08a_streamlit_flow_overview.png"), "",
+           "### Flow A: contact journeys (6 real simulated contacts)", "",
+           "Each box carries the step and this contact's value; the table gives the detail beside the population rate for the same cohort and arm. "
+           "Green = healthy / reached, red = no outcome, unsubscribe, a misfit offer or a wasted send, grey = not applicable. "
+           f"Hotel Wailea contacts are drawn with a send-day error no larger than the model's mean ({s['survival']['timing']['mae_days_vs_true_window']['model']:.0f} days) and the Sure Thing example is one the serving model also "
+           f"classifies that way (quadrant accuracy {s['fatigue_policy']['tiers'][WL]['quadrant_confusion']['accuracy']:.0%}), so the walk-throughs show the typical case; the disagreements between model and ground truth that remain are real.", ""]
+    for lbl, row in FL.pick_journeys(df, s):
+        steps = FL.journey_steps(df, row, s)
+        arm = "micro-segment" if row.campaign_type else "batch-and-blast"
+        out += [f"**{lbl}**  ", f"*contact #{int(row.guest_id)} - {arm} - {FL.BL[row.property_cohort]} - cohort {row.cohort_id}*", "",
+                FL.mermaid_chain([(f"{x['step']}\n{x['short']}", x["ok"]) for x in steps]), "",
+                tbl(["Stage", "OK", "This contact", "Population rate (same cohort-arm)"],
+                    [[x["step"], {True: "yes", False: "no", None: "n/a"}[x["ok"]], x["detail"], x["population"]] for x in steps]), ""]
+    out += [img("08b_streamlit_flow_a_journeys.png"), "",
+            "### Flow B: analysis pipeline (6 micro-segment cohorts)", "",
+            "A whole cohort goes through eleven analysis stages - the six pipeline stages and their sub-methods - and every box carries the headline metric its method produced "
+            "(green = supports shipping, red = does not, grey = not applicable). Cohort-level numbers use the same estimators as the benchmark; tier-level reference rows sit beside them.", ""]
+    traces = [FL.trace_scenario(n, c, df, s) for n, c in FL.SCENARIOS.items()]
+    for tr in traces:
+        out += [f"**{tr['name']}**  ", f"*{FL.BL[tr['ctx']['tier']]} - cohort {tr['ctx']['cohort_id']}: {tr['cohort_name']}*", "",
+                FL.mermaid_chain([(f"{x['stage']}\n{x['headline']}", x["ok"]) for x in tr["stages"]]), "",
+                tbl(["Stage", "Metric", "Value"], [[x["stage"], k, v] for x in tr["stages"] for k, v in x["metrics"].items()]), ""]
+    sc = [t["scorecard"] for t in traces]
+    out += ["**Scenario scorecard**", "", tbl(list(sc[0]), [list(r.values()) for r in sc]), "",
+            "Predicted uplift is the serving model's mean over the cohort; truth is the generator's average individual effect (audit only). The deal-hunter cohort has no conversions "
+            "in either arm, so it is held - the pipeline declines to claim a lift it cannot see. Cohorts with a zero or tiny control count show huge or undefined raw ratios; "
+            "read the absolute lift and the hierarchical estimate instead.", "",
+            img("08c_streamlit_flow_b_hotel_wailea.png"), "", img("08d_streamlit_flow_b_revinate_scorecard.png")]
+    return "\n".join(out)
+
+
 SHOT = {"01_fastapi_swagger_overview": "FastAPI Swagger UI - endpoints", "01b_swagger_analyze_campaign": "POST /analyze-campaign (live response)", "01c_swagger_assign_microsegment": "POST /assign-microsegment (live response)",
         "01d_swagger_predict_uplift": "POST /predict-uplift (live response)", "02_streamlit_executive_readout": "Dashboard 1 - Executive Readout",
         "03a_builder_anniversary_fine_dining": "Dashboard 2 - CRM Campaign Builder: Anniversary Fine-Dining Repeater", "03b_builder_oceanview_loyalist": "Dashboard 2 - CRM Campaign Builder: 90-Day Oceanview Suite Loyalist",
         "03c_builder_weekend_couple": "Dashboard 2 - CRM Campaign Builder: High-Ancillary Weekend Couple", "03d_builder_overmailed_deal_hunter": "Dashboard 2 - CRM Campaign Builder: over-mailed Deal Hunter (Sleeping Dog)",
         "04_streamlit_segmentation_explorer": "Dashboard 3 - Segmentation Explorer", "05_streamlit_statistics_deep_dive": "Dashboard 4 - Statistics Deep-Dive",
-        "06_streamlit_bandits_survival": "Dashboard 5 - Bandits & Survival", "07_streamlit_causal_ml_fatigue_policy": "Dashboard 6 - Causal ML & Fatigue Policy"}
+        "06_streamlit_bandits_survival": "Dashboard 5 - Bandits & Survival", "07_streamlit_causal_ml_fatigue_policy": "Dashboard 6 - Causal ML & Fatigue Policy",
+        "08a_streamlit_flow_overview": "Dashboard 7 - End-to-End Flow: overall and per-stage metrics", "08b_streamlit_flow_a_journeys": "Dashboard 7 - End-to-End Flow A: six contact journeys",
+        "08c_streamlit_flow_b_hotel_wailea": "Dashboard 7 - End-to-End Flow B: Hotel Wailea cohort pipelines", "08d_streamlit_flow_b_revinate_scorecard": "Dashboard 7 - End-to-End Flow B: Revinate cohort pipelines and scorecard"}
 
 
 def screenshots_md(s):
@@ -229,7 +275,7 @@ def main() -> None:
     s = json.loads((OUT / "results_summary.json").read_text(encoding="utf-8"))
     text = README.read_text(encoding="utf-8")
     for tag, body in (("CLAIMS", claims_md(s)), ("KPIS", kpis_md(s)), ("CALIBRATION", calibration_md(s)), ("STAGE1", stage1_md(s)), ("STAGE2", stage2_md(s)), ("STAGE3", stage3_md(s)),
-                      ("STAGE4", stage4_md(s)), ("STAGE5", stage5_md(s)), ("STAGE6", stage6_md(s)), ("RUNTIME", runtime_md(s)), ("PLOTS", plots_md(s)),
+                      ("STAGE4", stage4_md(s)), ("STAGE5", stage5_md(s)), ("STAGE6", stage6_md(s)), ("RUNTIME", runtime_md(s)), ("FLOW", flow_md(s)), ("PLOTS", plots_md(s)),
                       ("SCREENSHOTS", screenshots_md(s)), ("MERMAID_ARCH", MERMAID_ARCH), ("MERMAID_FLOW", MERMAID_FLOW)):
         text = inject(text, tag, body)
     README.write_text(text, encoding="utf-8")

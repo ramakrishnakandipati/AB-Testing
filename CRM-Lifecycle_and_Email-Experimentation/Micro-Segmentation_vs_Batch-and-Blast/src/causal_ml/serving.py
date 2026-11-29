@@ -71,21 +71,29 @@ def load_bundle(path: Path = BUNDLE_PATH) -> dict:
     return joblib.load(path)
 
 
-def predict_uplift(bundle: dict, tier: str, row: pd.DataFrame) -> dict:
-    """Uplift decision for ONE guest (1-row DataFrame with the raw CRM columns)."""
+def predict_uplift_batch(bundle: dict, tier: str, df: pd.DataFrame) -> pd.DataFrame:
+    """Uplift quantities for MANY guests at once (raw CRM columns in; one row of predictions per guest out)."""
     b = bundle[tier]
-    X, _ = D.design_matrix(row)
+    X, _ = D.design_matrix(df)
     Xs = ((X - b["mean"]) / b["std"]).astype(np.float32)
-    p0 = float(b["p0_model"].predict_proba(Xs)[0, 1])
-    tau = float(0.5 * (b["tau0_model"].predict(Xs)[0] + b["tau1_model"].predict(Xs)[0]))
-    p1 = float(np.clip(p0 + tau, 0, 1))
+    p0 = b["p0_model"].predict_proba(Xs)[:, 1].astype(float)
+    tau = (0.5 * (b["tau0_model"].predict(Xs) + b["tau1_model"].predict(Xs))).astype(float)
+    p1 = np.clip(p0 + tau, 0, 1)
     A = lambda w: np.c_[Xs, np.full(len(Xs), w), Xs * w]                                      # noqa: E731
-    tau_u = float(b["unsub_model"].predict_proba(A(1.0))[0, 1] - b["unsub_model"].predict_proba(A(0.0))[0, 1])
+    tau_u = (b["unsub_model"].predict_proba(A(1.0))[:, 1] - b["unsub_model"].predict_proba(A(0.0))[:, 1]).astype(float)
     e = b["economics"]
     net = tau * b["value_per_booking_usd"] - p1 * FP.REDEEM * e["offer_cost_usd"] - e["send_cost_usd"] - tau_u * e["unsub_ltv_loss_usd"]
-    quad = str(FP._quadrants(np.array([tau]), np.array([p0]), np.array([p1]), np.array([net]), b["quadrant"])[0])
-    out = {"p_outcome_blast": p0, "p_outcome_micro": p1, "uplift": tau, "unsubscribe_uplift": tau_u, "net_value_usd": float(net),
-           "quadrant": quad, "action": "send_micro_segment_campaign" if net > 0 else "default_hold_or_blast"}
+    quad = FP._quadrants(tau, p0, p1, net, b["quadrant"])
+    return pd.DataFrame({"p_outcome_blast": p0, "p_outcome_micro": p1, "uplift": tau, "unsubscribe_uplift": tau_u,
+                         "net_value_usd": net, "quadrant": quad}, index=df.index)
+
+
+def predict_uplift(bundle: dict, tier: str, row: pd.DataFrame) -> dict:
+    """Uplift decision for ONE guest (1-row DataFrame with the raw CRM columns)."""
+    r = predict_uplift_batch(bundle, tier, row).iloc[0]
+    out = {"p_outcome_blast": float(r.p_outcome_blast), "p_outcome_micro": float(r.p_outcome_micro), "uplift": float(r.uplift),
+           "unsubscribe_uplift": float(r.unsubscribe_uplift), "net_value_usd": float(r.net_value_usd), "quadrant": str(r.quadrant),
+           "action": "send_micro_segment_campaign" if r.net_value_usd > 0 else "default_hold_or_blast"}
     if tier == D.WAILEA:
         out["send_timing"] = RH.predict_send_day(bundle["survival"], row)
     return out

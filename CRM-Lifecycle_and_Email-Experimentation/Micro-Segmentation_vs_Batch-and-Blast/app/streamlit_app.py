@@ -3,7 +3,7 @@
     streamlit run app/streamlit_app.py
 
 Tabs: 1 Executive Readout | 2 CRM Campaign Builder | 3 Segmentation Explorer | 4 Statistics Deep-Dive | 5 Bandits & Survival |
-6 Causal ML & Fatigue Policy.  All numbers come from outputs/results_summary.json (run `python run_all.py` first); the builder calls
+6 Causal ML & Fatigue Policy | 7 End-to-End Flow.  All numbers come from outputs/results_summary.json (run `python run_all.py` first); the builder calls
 the same functions as the FastAPI endpoints.  Everything shown is a SIMULATION calibrated to the stated benchmark figures.
 """
 from __future__ import annotations
@@ -63,7 +63,7 @@ def pct(x: float, d: int = 2) -> str:
 
 def table(rows: list[dict] | pd.DataFrame, **kw) -> None:
     df = rows if isinstance(rows, pd.DataFrame) else pd.DataFrame(rows)
-    st.dataframe(df, width="stretch", hide_index=True, height=min(36 * (len(df) + 1) + 3, 1100), **kw)
+    st.dataframe(df, width="stretch", hide_index=True, height=min(35 * (len(df) + 1) + 3, 1100), **kw)
 
 
 R = results()
@@ -79,7 +79,7 @@ st.title("Revinate x Hotel Wailea - CRM Micro-Segmentation vs Batch-and-Blast")
 st.caption("Behavioural micro-segments of fewer than 5,000 contacts replace 50,000+ recipient generic blasts. "
            "SIMULATED data calibrated to the stated benchmark figures - not real Revinate or Hotel Wailea data.")
 tabs = st.tabs(["1 Executive Readout", "2 CRM Campaign Builder", "3 Segmentation Explorer", "4 Statistics Deep-Dive",
-                "5 Bandits & Survival", "6 Causal ML & Fatigue Policy"])
+                "5 Bandits & Survival", "6 Causal ML & Fatigue Policy", "7 End-to-End Flow"])
 
 # ---------------------------------------------------------------------------------------------------------------
 # 1 executive
@@ -314,3 +314,81 @@ with tabs[5]:
     st.warning("Honest reading: at the assumed economics, sending the micro-campaign to everyone is already near-optimal, and the estimated "
                "unsubscribe-uplift model is too noisy (95-340 unsubscribe events per arm) to beat it by suppressing sleeping dogs. The "
                "guardrail's value here is monitoring the 72% unsubscribe reduction, not suppression.")
+
+# ---------------------------------------------------------------------------------------------------------------
+# 7 end-to-end flow
+# ---------------------------------------------------------------------------------------------------------------
+def wrap(txt: str, w: int = 24, lines: int = 3) -> str:
+    import textwrap
+    return "\n".join(textwrap.wrap(str(txt).replace('"', "'"), w)[:lines])
+
+
+@st.cache_data(show_spinner=False)
+def load_sends() -> pd.DataFrame:
+    return pd.read_parquet(ROOT / "data" / "crm_sends.parquet")
+
+
+@st.cache_data(show_spinner="Tracing the six analysis scenarios through all eleven stages ...")
+def run_scenarios() -> list[dict]:
+    from src.flow import SCENARIOS, trace_scenario
+    df = load_sends()
+    return [trace_scenario(n, c, df, R) for n, c in SCENARIOS.items()]
+
+
+with tabs[6]:
+    from src import flow as FL
+    if not (ROOT / "data" / "crm_sends.parquet").exists():
+        st.error("data/crm_sends.parquet not found. Run `python data/synthetic_generator.py` (or `python run_all.py`) first.")
+        st.stop()
+    DF = load_sends()
+    st.header("End-to-end flow")
+    st.markdown("Two flows, each with six worked examples (three per tier). **Flow A** follows individual contacts through the micro-segmentation "
+                "funnel, stage by stage, beside the population rate for the same cohort and arm. **Flow B** pushes a whole micro-segment cohort "
+                "through eleven analysis stages with the metrics each stage's own method produces, ending in a ship / hold decision. "
+                "Green = healthy / supports shipping, red = a miss, unsubscribe, misfit offer or wasted send, grey = not applicable.")
+    st.subheader("Overall experiment metrics")
+    table(FL.global_metrics(R))
+    rv, wl = R["arms"][D.REVINATE], R["arms"][D.WAILEA]
+    oc = st.columns(5)
+    oc[0].metric("Revinate conversion", f"x{rv['multiplier']:.2f}", f"{pct(rv['control']['conversion_rate'])} -> {pct(rv['treatment']['conversion_rate'])}", delta_color="off", delta_arrow="off")
+    oc[1].metric("Revinate unsubscribes", f"-{100 * rv['unsub_reduction']:.0f}%", f"{pct(rv['control']['unsub_rate'])} -> {pct(rv['treatment']['unsub_rate'])}", delta_color="off", delta_arrow="off")
+    oc[2].metric("Wailea repeat guests", f"{100 * (wl['treatment']['repeat_rate'] / wl['control']['repeat_rate'] - 1):+.1f}%", f"{pct(wl['control']['repeat_rate'])} -> {pct(wl['treatment']['repeat_rate'])}", delta_color="off", delta_arrow="off")
+    oc[3].metric("Largest micro-audience", f"{R['cap']['max_micro_audience']:,}", f"cap {R['cap']['micro_cap']:,}; blasts >= {R['cap']['min_blast_audience']:,}", delta_color="off", delta_arrow="off")
+    tot = sum(v["total_incremental_net_revenue_usd"] for v in R["incremental_value"].values())
+    oc[4].metric("Incremental net revenue", f"${tot / 1e6:.2f}M", "both tiers, after offer cost", delta_color="off", delta_arrow="off")
+    st.markdown("**Metrics produced at each analysis stage (whole experiment)**")
+    st.table(pd.DataFrame(FL.stage_metrics(R)).set_index("Stage"))
+
+    st.subheader("Flow A - contact journeys (6 real simulated contacts)")
+    st.caption("Each box shows the step and this contact's value; the table below gives the detail beside the cohort-arm population rate. "
+               f"Hotel Wailea contacts are drawn with a send-day error no larger than the model's mean ({R['survival']['timing']['mae_days_vs_true_window']['model']:.0f} days), and the 'Sure Thing' example is one "
+               f"the serving model also classifies that way (quadrant accuracy {R['fatigue_policy']['tiers'][D.WAILEA]['quadrant_confusion']['accuracy']:.0%}); red nodes where the model and the ground truth disagree are real misses.")
+    for lbl, row in FL.pick_journeys(DF, R):
+        steps = FL.journey_steps(DF, row, R)
+        nodes = [(sp["step"] + "\n" + wrap(sp["short"], 22, 2), sp["ok"]) for sp in steps]
+        with st.container(border=True):
+            st.markdown(f"**{lbl}**  \ncontact #{int(row.guest_id)} - {'micro-segment' if row.campaign_type else 'batch-and-blast'} - "
+                        f"{TOP[row.property_cohort]} - {row.cohort_name}")
+            st.graphviz_chart(FL.dot_chain(nodes), width="stretch")
+            st.table(pd.DataFrame([{"Stage": sp["step"], "Reached / OK": {True: "yes", False: "no", None: "n/a"}[sp["ok"]],
+                                    "This contact": sp["detail"], "Population rate (same cohort-arm)": sp["population"]} for sp in steps]).set_index("Stage"))
+
+    st.subheader("Flow B - analysis pipeline (6 micro-segment cohorts)")
+    st.caption("Stage boxes show each stage's headline metric (green = supports shipping, red = does not, grey = not applicable). "
+               "Cohort-level numbers come from the same estimators as the benchmark; tier-level reference rows are quoted beside them.")
+    traces = run_scenarios()
+    for tr in traces:
+        nodes = [(s_["stage"] + "\n" + wrap(s_["headline"], 26, 3), s_["ok"]) for s_ in tr["stages"]]
+        with st.container(border=True):
+            st.markdown(f"**{tr['name']}**  \n{TOP[tr['ctx']['tier']]} - cohort {tr['ctx']['cohort_id']}: {tr['cohort_name']}")
+            st.graphviz_chart(FL.dot_chain(nodes), width="stretch")
+            st.table(pd.DataFrame([{"Stage": s_["stage"], "Metric": k, "Value": v} for s_ in tr["stages"] for k, v in s_["metrics"].items()]).set_index("Stage"))
+    st.markdown("**Scenario scorecard**")
+    st.table(pd.DataFrame([t_["scorecard"] for t_ in traces]).set_index("Scenario"))
+    st.caption("Predicted uplift is the serving model's mean over the cohort; truth is the generator's average individual effect (audit only). "
+               "The Revinate deal-hunter cohort has no conversions in either arm, so it is held: the platform correctly declines to claim a lift it cannot see. "
+               "Cohorts with a zero or tiny control count (REV-C09, REV-C11) show huge or undefined raw ratios - read the absolute lift and the hierarchical estimate instead.")
+    with st.expander("Pipeline run timings"):
+        tm = R["timings_s"]
+        table(pd.DataFrame({"stage": list(tm), "seconds": list(tm.values())}))
+
