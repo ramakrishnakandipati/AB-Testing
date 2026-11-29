@@ -1,0 +1,178 @@
+# HMA Resort - Intent-Aligned Send Time Optimization (STO) & Behavioral Triggers vs the uniform Thursday-10:00 batch.
+# All data is SYNTHETIC, calibrated to the benchmark figures below. Keys listed under `assumed` are simulation
+# assumptions that were NOT part of the brief.
+experiment:
+  name: hma_resort_intent_aligned_sto
+  hypothesis: >
+    Replacing the uniform weekly Thursday-10:00 email batch with intent-aligned deployment windows (midweek for leisure
+    stays and short-window F&B/Spa offers, an event-driven trigger within the hour for booking recovery) lifts Open Rate,
+    Click-to-Open Rate (CTOR), conversion and Revenue Per Email (RPE) while cutting unsubscribe fatigue.
+  seed: 42
+  alpha: 0.05
+  srm_alert_p: 0.001
+  duration_days: 21          # send window used for the sequential-testing look schedule
+  open_window_h: 72          # an open is only counted (and a time-to-open observed) within this window
+  conv_window_h: 168         # a booking is attributed to the email if it happens within 7 days of the open
+  variants:
+    0: "Control: uniform weekly Thursday 10:00 AM batch send"
+    1: "Treatment: intent-aligned Send Time Optimization & behavioural trigger engine"
+
+streams: [Leisure_Stay_Offer, FnB_Spa_Local_Offer, Booking_Recovery_Trigger]
+stream_n: {Leisure_Stay_Offer: 50000, FnB_Spa_Local_Offer: 40000, Booking_Recovery_Trigger: 30000}
+stream_label:
+  Leisure_Stay_Offer: "Leisure Stay Offers - 50,000 emails"
+  FnB_Spa_Local_Offer: "F&B and Spa local campaigns - 40,000 emails"
+  Booking_Recovery_Trigger: "Behavioural booking-recovery vs batch - 30,000 emails"
+
+control_slot: {day: Thursday, hour: 10}     # the uniform schedule every control email follows
+trigger_lags_min: [15, 60, 240, 1440]
+fast_lags_min: [15, 60]                     # the pooled "first-hour" trigger arm that carries the 37.8% / 8.1% headline
+
+segments:
+  Leisure_Stay_Offer:       {Destination_Leisure_Planner: 0.75, Repeat_Resort_VIP: 0.25}
+  FnB_Spa_Local_Offer:      {Local_Drive_Market_Guest: 0.55, Spa_Wellness_Enthusiast: 0.45}
+  Booking_Recovery_Trigger: {High_Intent_Cart_Abandoner: 1.0}
+# per-segment guest profile: distance (miles, lognormal median / sigma / clip), decision horizon (days), cart value, stays
+profile:
+  Destination_Leisure_Planner: {dist: [700, 0.55, 150, 1500], horizon: [55, 0.55, 14, 120], stays: 1.6, contacts: 3.0}
+  Repeat_Resort_VIP:           {dist: [400, 0.90, 30, 1500], horizon: [30, 0.70, 3, 90], stays: 5.0, contacts: 2.5}
+  Local_Drive_Market_Guest:    {dist: [40, 0.80, 5, 150], horizon: [5, 0.70, 1, 21], stays: 2.2, contacts: 4.5}
+  Spa_Wellness_Enthusiast:     {dist: [60, 1.00, 5, 300], horizon: [9, 0.60, 1, 30], stays: 2.8, contacts: 3.5}
+  High_Intent_Cart_Abandoner:  {dist: [350, 1.10, 5, 1500], horizon: [21, 0.90, 1, 120], stays: 1.2, contacts: 5.0}
+
+# Arm-level calibration targets, matched to INTEGER counts on the realised sample.
+#   open  = opens / delivered      ctor = clicks / opens      conv = attributed bookings / delivered      rpe = revenue / delivered
+#   conversion is open-nested: a booking within 7 days of an OPEN (click or direct / phone follow-up), per email delivered.
+targets:
+  Leisure_Stay_Offer:
+    control: {open: 0.1410, ctor: 0.0980, conv: 0.0092, rpe: 5.45}
+    peak:    {days: [Wednesday], open: 0.2283, ctor: 0.1675, conv: 0.0245, rpe: 14.80}
+  FnB_Spa_Local_Offer:
+    control: {open: 0.1750, ctor: 0.0740, conv: 0.0141, rpe: 3.15}          # open and conv assumed
+    peak:    {days: [Tuesday, Wednesday], open: 0.2460, ctor: {Tuesday: 0.1260, Wednesday: 0.1290}, conv: 0.0310, rpe: 6.90}
+  Booking_Recovery_Trigger:
+    control: {open: 0.1700, ctor: 0.1100, conv: 0.0160, rpe: 9.60}          # all four assumed (a Thursday batch to abandoners)
+    peak:    {lags: [15, 60], open: 0.3780, ctor: 0.2840, conv: 0.0810, rpe: 48.60}
+unsub:
+  control_rate: {Leisure_Stay_Offer: 0.0090, FnB_Spa_Local_Offer: 0.0095, Booking_Recovery_Trigger: 0.0070}   # assumed
+  reduction: 0.58                                                                                           # aligned-peak cells vs Thursday batch
+assumed:
+  - targets.FnB_Spa_Local_Offer.control.open
+  - targets.FnB_Spa_Local_Offer.control.conv
+  - targets.Booking_Recovery_Trigger.control
+  - unsub.control_rate
+  - shape (non-peak days, dayparts, trigger lag decay)
+  - segment_affinity
+  - generator
+benchmark_claims:
+  leisure_wed_open: 0.2283
+  leisure_wed_ctor: 0.1675
+  leisure_thu_open: 0.1410
+  leisure_thu_ctor: 0.0980
+  fnb_ctor_min: 0.12
+  trigger_open: 0.378
+  trigger_conv: 0.081
+  trigger_vs_batch_conv_multiple: 3.3     # stated as ">3.3x"; the RPE multiple vs Leisure Wed is 3.28x and is reported as such
+  trigger_vs_batch_rpe_multiple_floor: 3.2
+  unsub_reduction: 0.58
+
+# Response surface: logit effect of a send slot relative to the control cell (Thursday morning), Monday..Sunday.
+# Each metric's whole surface is multiplied by ONE scale solved so the peak cell hits its target exactly.
+shape:
+  Leisure_Stay_Offer:
+    day_open: [0.40, 0.60, 1.00, 0.00, 0.10, 0.20, 0.35]
+    day_ctor: [0.40, 0.62, 1.00, 0.00, 0.05, 0.10, 0.30]
+    day_conv: [0.40, 0.60, 1.00, 0.00, 0.10, 0.15, 0.30]
+    part:     [0.00, 0.10, 0.30, -0.20]          # Morning, Midday, Evening, Night
+  FnB_Spa_Local_Offer:
+    day_open: [0.35, 0.97, 1.00, 0.00, 0.20, 0.10, 0.25]
+    day_ctor: [0.35, 0.92, 1.00, 0.00, 0.20, 0.15, 0.15]
+    day_conv: [0.35, 0.97, 1.00, 0.00, 0.25, 0.10, 0.20]
+    part:     [0.00, 0.25, 0.15, -0.25]
+  Booking_Recovery_Trigger:
+    day_open: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    day_ctor: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    day_conv: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    part:     [0.00, 0.10, 0.20, -0.10]
+    lag:      {15: 1.00, 60: 1.00, 240: 0.60, 1440: 0.25}      # share of the full trigger effect that survives a delay
+  click_conv_boost: 2.0          # logit boost on P(booking | open) when the guest also clicked
+
+# Guest-specific tilt of the optimal send slot (mean-zero within a stream, so the day marginals follow `shape`).
+tilt:
+  day_sd: 0.18          # strength of the day-of-week tilt (logit)
+  part_sd: 0.18         # strength of the time-of-day tilt (logit)
+  hist_kappa: 2.5       # how strongly a guest's past open-timing shares reveal the tilt
+  lag_sd: 0.35          # guest-specific preference for an earlier or later trigger (urgent short-horizon guests prefer 15m)
+
+# What a guest's response to a stream they are NOT natively in looks like (logit shift on open and on conversion)
+segment_affinity:
+  open:
+    Leisure_Stay_Offer:       {Destination_Leisure_Planner: 0.0, Repeat_Resort_VIP: 0.0, Local_Drive_Market_Guest: -0.15, Spa_Wellness_Enthusiast: -0.15, High_Intent_Cart_Abandoner: 0.10}
+    FnB_Spa_Local_Offer:      {Destination_Leisure_Planner: -0.35, Repeat_Resort_VIP: -0.05, Local_Drive_Market_Guest: 0.0, Spa_Wellness_Enthusiast: 0.0, High_Intent_Cart_Abandoner: -0.25}
+    Booking_Recovery_Trigger: {Destination_Leisure_Planner: 0.0, Repeat_Resort_VIP: 0.0, Local_Drive_Market_Guest: 0.0, Spa_Wellness_Enthusiast: 0.0, High_Intent_Cart_Abandoner: 0.0}
+  conv:
+    Leisure_Stay_Offer:       {Destination_Leisure_Planner: 0.0, Repeat_Resort_VIP: 0.0, Local_Drive_Market_Guest: -0.95, Spa_Wellness_Enthusiast: -1.10, High_Intent_Cart_Abandoner: -0.20}
+    FnB_Spa_Local_Offer:      {Destination_Leisure_Planner: -1.60, Repeat_Resort_VIP: -0.70, Local_Drive_Market_Guest: 0.0, Spa_Wellness_Enthusiast: 0.0, High_Intent_Cart_Abandoner: -1.30}
+    Booking_Recovery_Trigger: {Destination_Leisure_Planner: 0.0, Repeat_Resort_VIP: 0.0, Local_Drive_Market_Guest: 0.0, Spa_Wellness_Enthusiast: 0.0, High_Intent_Cart_Abandoner: 0.0}
+# segments that may be sent each stream's emails (the bandit's action mask); the trigger needs a real abandonment
+eligibility:
+  Destination_Leisure_Planner: [Leisure_Stay_Offer]
+  Repeat_Resort_VIP:           [Leisure_Stay_Offer, FnB_Spa_Local_Offer]
+  Local_Drive_Market_Guest:    [Leisure_Stay_Offer, FnB_Spa_Local_Offer]
+  Spa_Wellness_Enthusiast:     [Leisure_Stay_Offer, FnB_Spa_Local_Offer]
+  High_Intent_Cart_Abandoner:  [Leisure_Stay_Offer, Booking_Recovery_Trigger]
+
+generator:
+  value_latent_sd: 0.35       # guest booking-value factor exp(sd * v)
+  value_sigma: 0.50           # lognormal spread of a single booking value
+  aov_usd: {Leisure_Stay_Offer: 600.0, FnB_Spa_Local_Offer: 223.0, Booking_Recovery_Trigger: 600.0}   # starting values; per-cell scales are solved to hit RPE
+  fatigue_contacts: 6         # contacts_last_30d at which extra mail starts to annoy
+  fatigue_harm: {open: -0.20, conv: -0.35, unsub: 0.60}     # logit shift on treated sends to over-mailed guests (sleeping dogs)
+  abandon_hour_weights: [1, 1, 1, 1, 1, 2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 8, 10, 12, 12, 10, 6, 3]   # abandonment clock (local hour 0..23)
+  open_median_h: {Leisure_Stay_Offer: 7.0, FnB_Spa_Local_Offer: 3.5, Booking_Recovery_Trigger: 0.6}
+  open_sigma: {Leisure_Stay_Offer: 1.5, FnB_Spa_Local_Offer: 1.4, Booking_Recovery_Trigger: 1.3}
+  conv_delay_median_h: {Leisure_Stay_Offer: 30.0, FnB_Spa_Local_Offer: 10.0, Booking_Recovery_Trigger: 3.0}
+  conv_delay_sigma: 1.2
+
+frequentist_slots: {n_days: 7, n_dayparts: 4, n_streams: 3}     # BH-FDR / Holm over 7 x 4 x 3 = 84 hypotheses
+variance_reduction:
+  cupac_folds: 5
+sequential:
+  n_looks: 21
+  mixing_sd_frac: 0.10
+bayesian:
+  n_draws: 2000000
+  svi_steps: 1500
+temporal:
+  methods: [kmeans_gpu, gmm_gpu, temporal_autoencoder]
+  k_grid: [4, 6, 8, 10]
+  k_silhouette_tol: 0.01
+  ae_embed_dim: 6
+  ae_epochs: 80
+  scorer_folds: 3
+bandits:
+  n_rounds: 60000
+  linucb_alpha: 0.5
+  batch: 500
+survival:
+  interval_h: [0.25, 1.0, 4.0, 24.0, 72.0]       # discrete-time hazard bin edges (hours); recovery windows 15m / 1h / 4h / 24h
+  epochs: 1200
+  test_size: 0.3
+  l2: 0.01
+causal_ml:
+  cross_fit_folds: 5
+  dml_max_n: 20000
+  deep_epochs: 40
+  deep_folds: 3
+economics:                     # assumed
+  margin_rate: 0.60
+  unsub_ltv_loss_usd: 85.0
+  send_cost_usd: 0.004
+bootstrap:
+  n_resamples: 5000
+
+gpu:
+  use_gpu: true
+  xgboost_device: cuda
+  catboost_task_type: GPU
+  lightgbm_device: cpu
