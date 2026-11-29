@@ -215,7 +215,7 @@ flowchart LR
   S5 --> R
   S6 --> R
   R --> A["FastAPI<br/>/analyze-schedule /optimize-send-time<br/>/predict-uplift /health"]
-  R --> D["Streamlit dashboard<br/>6 tabs incl. STO Scheduler Simulator"]
+  R --> D["Streamlit dashboard<br/>7 tabs incl. STO Scheduler Simulator<br/>and End-to-End Flow"]
 ```
 
 ```mermaid
@@ -691,8 +691,9 @@ never touches CUDA (serving models are CPU-only).
 
 ## 7. Streamlit dashboard
 
-`streamlit run app/streamlit_app.py` - six tabs: Executive Readout, **STO Scheduler Simulator** (guest presets, the best slot, the 7 x 4 surface, an email
-preview and a campaign read-out), Temporal Explorer, Statistics Deep-Dive, Bandits & Survival, Causal ML & Fatigue Policy.
+`streamlit run app/streamlit_app.py` - seven tabs: Executive Readout, **STO Scheduler Simulator** (guest presets, the best slot, the 7 x 4 surface, an email
+preview and a campaign read-out), Temporal Explorer, Statistics Deep-Dive, Bandits & Survival, Causal ML & Fatigue Policy, and the **End-to-End Flow**
+(section 8).
 
 ![Executive readout](outputs/screenshots/02_streamlit_executive_readout.png)
 ![Fly-in leisure planner](outputs/screenshots/03a_simulator_fly_in_leisure_planner.png)
@@ -705,7 +706,1127 @@ preview and a campaign read-out), Temporal Explorer, Statistics Deep-Dive, Bandi
 ![Bandits and survival](outputs/screenshots/06_streamlit_bandits_survival.png)
 ![Causal ML and fatigue policy](outputs/screenshots/07_streamlit_causal_ml_fatigue_policy.png)
 
-## 8. Hardware acceleration
+## 8. End-to-end flow
+
+Dashboard tab 7 (`src/flow.py`, CPU-only, rebuilt here from the same module so the README and the tab always agree) follows the programme from one email to the
+experiment-wide verdict. **Flow A** traces six real simulated emails - two per stream - through the programme: guest, CRM profile, horizon cluster, send plan,
+delivery and time-to-open, open, click, booking, the unsubscribe guardrail, the causal-uplift model, revenue and the simulator's ground truth. **Flow B** pushes six
+send windows - an aligned and a contrasting one per stream - through 13 analysis stages to a ship / hold decision. Overall and per-stage metrics come first.
+
+<!-- FLOW_START -->
+### Overall experiment metrics
+
+| Metric | Thursday 10:00 batch | Aligned window | Whole randomised arm | Change |
+|---|---|---|---|---|
+| Leisure Stay Offers: emails | 25,000 | 3,572 | 25,000 | aligned window = Wednesday |
+| Leisure Stay Offers: open rate | 14.10% | 22.82% | 18.02% | +8.7 pts (1.62x) |
+| Leisure Stay Offers: CTOR (clicks / opens) | 9.79% | 16.81% | 12.39% | +7.0 pts (1.72x) |
+| Leisure Stay Offers: conversion rate | 0.92% | 2.46% | 1.43% | 2.68x |
+| Leisure Stay Offers: revenue per email (RPE) | $5.45 | $14.80 | $8.86 | 2.72x ($9.35 per email) |
+| Leisure Stay Offers: unsubscribe rate | 0.900% | 0.364% | 0.620% | -60% in the window (-31% whole arm) |
+| Leisure Stay Offers: booking value | $592.39 | $600.75 | $618.60 |  |
+| Leisure Stay Offers: incremental revenue | n/a | $33,398 | n/a | 15.4 extra bookings / 5.4 unsubscribes avoided per 1,000 |
+| F&B and Spa: emails | 20,000 | 5,716 | 20,000 | aligned window = Tue + Wed |
+| F&B and Spa: open rate | 17.50% | 24.60% | 20.45% | +7.1 pts (1.41x) |
+| F&B and Spa: CTOR (clicks / opens) | 7.40% | 12.73% | 10.20% | +5.3 pts (1.72x) |
+| F&B and Spa: conversion rate | 1.41% | 3.10% | 2.06% | 2.20x |
+| F&B and Spa: revenue per email (RPE) | $3.15 | $6.90 | $4.78 | 2.19x ($3.75 per email) |
+| F&B and Spa: unsubscribe rate | 0.950% | 0.402% | 0.760% | -58% in the window (-20% whole arm) |
+| F&B and Spa: booking value | $223.40 | $222.83 | $232.07 |  |
+| F&B and Spa: incremental revenue | n/a | $21,435 | n/a | 16.9 extra bookings / 5.5 unsubscribes avoided per 1,000 |
+| Booking-Recovery Trigger: emails | 15,000 | 7,500 | 15,000 | aligned window = trigger 15 + 60 min |
+| Booking-Recovery Trigger: open rate | 17.00% | 37.80% | 31.05% | +20.8 pts (2.22x) |
+| Booking-Recovery Trigger: CTOR (clicks / opens) | 10.98% | 28.40% | 24.57% | +17.4 pts (2.59x) |
+| Booking-Recovery Trigger: conversion rate | 1.60% | 8.11% | 5.69% | 5.07x |
+| Booking-Recovery Trigger: revenue per email (RPE) | $9.60 | $48.60 | $33.96 | 5.06x ($39.00 per email) |
+| Booking-Recovery Trigger: unsubscribe rate | 0.700% | 0.293% | 0.520% | -58% in the window (-26% whole arm) |
+| Booking-Recovery Trigger: booking value | $600.00 | $599.51 | $597.26 |  |
+| Booking-Recovery Trigger: incremental revenue | n/a | $292,500 | n/a | 65.1 extra bookings / 4.1 unsubscribes avoided per 1,000 |
+| All aligned cells: unsubscribe rate | n/a | 0.345% | n/a | -58.3% vs 0.828% (58 unsubscribes) |
+
+### Metrics produced at each analysis stage (whole experiment)
+
+| Stage | Leisure Stay Offers | F&B and Spa | Booking-Recovery Trigger | Verdict |
+|---|---|---|---|---|
+| 1 Data & randomisation | 50,000 emails; SRM p = 1.00 | 40,000 emails; SRM p = 1.00 | 30,000 emails; SRM p = 1.00 | balanced 50/50 per stream; slots / lags uniformly randomised |
+| 2 Horizon clusters | Long-horizon fly-in planner holds 72% of the stream | Short-window local holds 77% of the stream | Mid-horizon holds 36% of the stream | k = 4 kmeans_gpu clusters; ARI vs segment 0.28 |
+| 3 Send plan | top-1 slot hit 52%, regret 1.5 pts | top-1 slot hit 29%, regret 1.8 pts | trigger-lag model recommends short: 15m, medium: 15m, long: 60m | ranks the 28 slots far better than chance; best day Wednesday |
+| 4 Frequentist | RPE 5.45 -> 14.80, p 5e-07; CTOR p 6e-07 | RPE 3.15 -> 6.90, p 3e-09; CTOR p 8e-08 | RPE 9.60 -> 48.60, p 2e-58; CTOR p 7e-62 | all aligned windows significant; F&B CTOR > 12% only as a point estimate |
+| 5 Variance reduction | CUPED 4.4% / CUPAC 4.4% / both 5.1% | CUPED 7.3% / CUPAC 5.4% / both 7.2% | CUPED 7.3% / CUPAC 7.5% / both 8.1% | modest: pre-period covariates say little about a 2-8% outcome |
+| 6 Sequential | mSPRT day 9, OBF day 10, naive day 4 | mSPRT day 7, OBF day 8, naive day 4 | mSPRT day 1, OBF day 3, naive day 1 | A/A false positives: naive 19% vs mSPRT 1.9% |
+| 7 Multiplicity | 16 of 28 cells BH-rejected | 11 of 28 cells BH-rejected | 28 of 28 cells BH-rejected | BH false-discovery proportion 0.00 over 84 cells |
+| 8 Bayesian | P(RPE better) 1.000; P(open better) 1.000 | P(RPE better) 1.000; P(open better) 1.000 | P(RPE better) 1.000; P(open better) 1.000 | trigger vs Leisure Wednesday: P(RPE multiple > 3.3x) = 0.49 |
+| 9 Hierarchical | P(best day) Wed 0.97, Tue 0.03 | P(best day) Tue 0.72, Wed 0.28 | no weekday curve (max P(best) 0.22) | finds the best day, but partial pooling is not better than raw cell rates |
+| 10 Bandit value | holdout $/email: Thursday 6.30, learner 12.17, oracle 16.92 | holdout $/email: Thursday 1.64, learner 9.63, oracle 11.92 | holdout $/email: Thursday 4.01, learner 47.15, oracle 52.15 | the learner finds the population move; per-guest headroom over a fixed window is small |
+| 11 Survival | median hours to open: Morning 4.8, Evening 5.3, Night 12.0 | median hours to open: Morning 3.2, Evening 3.0, Night 9.8 | recovery by 24 h: 0.2% batch vs 8.3% at a 15-min trigger | Cox C-index 0.694; the recovery window closes within hours |
+| 12 Causal ML | best linear_s: Spearman 0.69; DR ATE 3.50 vs true 2.22 | best linear_s: Spearman 0.67; DR ATE 1.67 vs true 2.68 | best x_xgb: Spearman 0.82; DR ATE 24.49 vs true 23.51 | heterogeneity ranked well; the average effect is estimated less well per stream |
+| 12 Fatigue policy | oracle gain +117 $/1,000 vs send-all; sleeping dogs 5.8% | oracle gain +5 $/1,000 vs send-all; sleeping dogs 10.4% | oracle gain +0 $/1,000 vs send-all; sleeping dogs 9.4% | no estimated policy beats sending to everyone |
+
+<img src="outputs/screenshots/08a_streamlit_flow_overview.png" width="900">
+
+### Flow A: email journeys (6 real simulated emails, 2 per stream)
+
+Each box carries the step and this email's value; the table gives the detail beside the population rate of the same cell (same stream, arm and send day or trigger lag). Green = healthy / reached, red = no outcome, an unsubscribe, or a send that is not at the model's best slot, grey = not applicable. The emails are drawn at random (fixed seed) from the emails matching each path, so the red steps are real misses, not staged ones.
+
+**Leisure Stay Offer, intent-aligned: a fly-in Destination planner gets the email on a Wednesday, opens, clicks and books**  
+*email #50363 - intent-aligned - Leisure Stay Offers - Destination Leisure Planner*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["Guest &amp; campaign<br/>aligned"]:::ok
+    n1["CRM profile<br/>2 emails / 30 d"]:::ok
+    n2["Horizon cluster (Stage 1)<br/>Long-horizon fly-in planner"]:::ok
+    n3["Send plan (Stages 1, 4)<br/>Wed Morning (best Wed Midday)"]:::ok
+    n4["Delivery &amp; time to open (Stage 5)<br/>3.8 h"]:::ok
+    n5["Opened<br/>yes"]:::ok
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["Clicked<br/>yes"]:::ok
+    n7["Booked (conversion)<br/>yes"]:::ok
+    n8["Unsubscribe guardrail<br/>stayed"]:::ok
+    n9["Causal uplift (Stage 6)<br/>$3.05, STO_send"]:::ok
+    n10["Revenue (RPE)<br/>$512.91"]:::ok
+    n11["Ground truth (simulation)<br/>$15.76 per email"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  row0 --> row1
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | OK | This email | Population rate (same cell) |
+|---|---|---|---|
+| Guest & campaign | yes | Leisure Stay Offers email #50363 to a Destination Leisure Planner (887 miles away, decision horizon 120 days); intent-aligned: randomised slot Wednesday 10:00 (Morning) | 3,572 emails in this cell |
+| CRM profile | yes | historical open 30.5%, CTOR 18.8%, pre-campaign RPE $51.55, 2 emails in 30 days, usually opens Saturday morning | cell median: open 17.5%, 3 emails / 30 d |
+| Horizon cluster (Stage 1) | yes | Long-horizon fly-in planner (53 d horizon, 717 mi) (Long-horizon fly-in planner); timing cluster: Sun morning openers | 71% of this cell sits in the same horizon cluster |
+| Send plan (Stages 1, 4) | yes | model's best slot for this guest (highest expected open x CTOR): Wed Midday (open 26.7%, CTOR 12.8%); this email: Wed Morning (open 27.3%, CTOR 11.7%); the uniform batch would use Thu Morning (open 19.0%, CTOR 6.9%) | cell: expected open (model) 21.6%, observed 22.8% |
+| Delivery & time to open (Stage 5) | yes | delivered Wednesday 10:00 (Morning); opened 3.8 hours after delivery | cell: median 7.0 h to open; 8% of opens within 1 h, 88% within 24 h |
+| Opened | yes | opened the email | open rate 22.8% in this cell (Thursday batch 14.1%) |
+| Clicked | yes | clicked through | CTOR 16.8% in this cell (Thursday batch 9.8%) |
+| Booked (conversion) | yes | booked within 7 days of the open, 22 hours after delivery | conversion 2.46% in this cell (Thursday batch 0.92%) |
+| Unsubscribe guardrail | yes | stayed on the list | 0.364% unsubscribe in this cell (Thursday batch 0.900%) |
+| Causal uplift (Stage 6) | yes | serving model: STO uplift $3.05 on RPE, unsubscribe uplift -0.34 pts, net value $2.12 -> STO_send (band $1.38 to $2.69; the model estimates the AVERAGE randomised-policy effect, not a specific slot) | cell mean predicted uplift $3.26; true cell mean $2.14 |
+| Revenue (RPE) | yes | booking value $512.91 (this email's revenue-per-email contribution; the cell averages $14.80) | RPE $14.80 in this cell vs $5.45 for the Thursday batch |
+| Ground truth (simulation) | yes | expected RPE under the batch $11.08 vs under this STO slot $26.84 vs the best action for this guest $26.84 (Leisure \| Wed Morning); counterfactual outcomes: batch no booking / STO books; unsubscribe batch no / STO no | cell mean true effect $5.47 per email |
+
+**Leisure Stay Offer, Thursday batch: the same kind of guest gets the 10:00 batch, does not book - and would have booked in a Wednesday window**  
+*email #51779 - Thursday batch - Leisure Stay Offers - Destination Leisure Planner*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["Guest &amp; campaign<br/>Thursday batch"]:::ok
+    n1["CRM profile<br/>2 emails / 30 d"]:::ok
+    n2["Horizon cluster (Stage 1)<br/>Long-horizon fly-in planner"]:::ok
+    n3["Send plan (Stages 1, 4)<br/>Thu Morning (best Wed Evening)"]:::bad
+    n4["Delivery &amp; time to open (Stage 5)<br/>never"]:::bad
+    n5["Opened<br/>no"]:::bad
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["Clicked<br/>n/a"]:::bad
+    n7["Booked (conversion)<br/>no"]:::bad
+    n8["Unsubscribe guardrail<br/>stayed"]:::ok
+    n9["Causal uplift (Stage 6)<br/>$4.14, STO_send"]:::ok
+    n10["Revenue (RPE)<br/>$0.00"]:::bad
+    n11["Ground truth (simulation)<br/>$10.34 per email"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  row0 --> row1
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | OK | This email | Population rate (same cell) |
+|---|---|---|---|
+| Guest & campaign | yes | Leisure Stay Offers email #51779 to a Destination Leisure Planner (544 miles away, decision horizon 46 days); control: the uniform Thursday 10:00 batch | 25,000 emails in this cell |
+| CRM profile | yes | historical open 33.7%, CTOR 16.9%, pre-campaign RPE $75.01, 2 emails in 30 days, usually opens Monday morning | cell median: open 17.4%, 3 emails / 30 d |
+| Horizon cluster (Stage 1) | yes | Long-horizon fly-in planner (53 d horizon, 717 mi) (Long-horizon fly-in planner); timing cluster: Tue morning openers | 71% of this cell sits in the same horizon cluster |
+| Send plan (Stages 1, 4) | no | model's best slot for this guest (highest expected open x CTOR): Wed Evening (open 30.8%, CTOR 11.8%); this email: Thu Morning (open 21.3%, CTOR 6.9%); the uniform batch would use Thu Morning (open 21.3%, CTOR 6.9%) | cell: expected open (model) 14.3%, observed 14.1% |
+| Delivery & time to open (Stage 5) | no | delivered Thursday 10:00 (Morning); never opened within the 72-hour window | cell: median 5.2 h to open; 13% of opens within 1 h, 87% within 24 h |
+| Opened | no | did not open | open rate 14.1% in this cell (Thursday batch 14.1%) |
+| Clicked | no | not reached (never opened) | CTOR 9.8% in this cell (Thursday batch 9.8%) |
+| Booked (conversion) | no | no booking within 7 days of the open | conversion 0.92% in this cell (Thursday batch 0.92%) |
+| Unsubscribe guardrail | yes | stayed on the list | 0.900% unsubscribe in this cell (Thursday batch 0.900%) |
+| Causal uplift (Stage 6) | yes | serving model: STO uplift $4.14 on RPE, unsubscribe uplift -0.50 pts, net value $2.90 -> STO_send (band $2.64 to $3.56; the model estimates the AVERAGE randomised-policy effect, not a specific slot) | cell mean predicted uplift $3.38; true cell mean $2.21 |
+| Revenue (RPE) | no | no booking, $0 (the cell averages $5.45 per email; the Thursday batch of this stream $5.45) | RPE $5.45 in this cell vs $5.45 for the Thursday batch |
+| Ground truth (simulation) | yes | expected RPE under the batch $8.69 vs under this STO slot $19.03 vs the best action for this guest $20.35 (Leisure \| Wed Evening); counterfactual outcomes: batch no booking / STO books; unsubscribe batch no / STO no | cell mean true effect $2.17 per email |
+
+<img src="outputs/screenshots/08b_streamlit_flow_a_leisure.png" width="900">
+
+**F&B and Spa, intent-aligned: a local drive-market diner gets a Tuesday offer, opens, clicks and books a table**  
+*email #36316 - intent-aligned - F&B and Spa - Local Drive Market Guest*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["Guest &amp; campaign<br/>aligned"]:::ok
+    n1["CRM profile<br/>5 emails / 30 d"]:::ok
+    n2["Horizon cluster (Stage 1)<br/>Short-window local"]:::ok
+    n3["Send plan (Stages 1, 4)<br/>Tue Evening (best Wed Midday)"]:::bad
+    n4["Delivery &amp; time to open (Stage 5)<br/>33.1 h"]:::ok
+    n5["Opened<br/>yes"]:::ok
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["Clicked<br/>yes"]:::ok
+    n7["Booked (conversion)<br/>yes"]:::ok
+    n8["Unsubscribe guardrail<br/>stayed"]:::ok
+    n9["Causal uplift (Stage 6)<br/>$1.41, STO_send"]:::ok
+    n10["Revenue (RPE)<br/>$152.26"]:::ok
+    n11["Ground truth (simulation)<br/>$7.41 per email"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  row0 --> row1
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | OK | This email | Population rate (same cell) |
+|---|---|---|---|
+| Guest & campaign | yes | F&B and Spa email #36316 to a Local Drive Market Guest (39 miles away, decision horizon 6 days); intent-aligned: randomised slot Tuesday 19:00 (Evening) | 2,860 emails in this cell |
+| CRM profile | yes | historical open 24.5%, CTOR 25.3%, pre-campaign RPE $23.46, 5 emails in 30 days, usually opens Monday morning | cell median: open 17.2%, 4 emails / 30 d |
+| Horizon cluster (Stage 1) | yes | Short-window local (8 d horizon, 69 mi) (Short-window local); timing cluster: Tue morning openers | 78% of this cell sits in the same horizon cluster |
+| Send plan (Stages 1, 4) | no | model's best slot for this guest (highest expected open x CTOR): Wed Midday (open 37.5%, CTOR 10.9%); this email: Tue Evening (open 34.2%, CTOR 9.0%); the uniform batch would use Thu Morning (open 27.4%, CTOR 6.1%) | cell: expected open (model) 25.2%, observed 24.9% |
+| Delivery & time to open (Stage 5) | yes | delivered Tuesday 19:00 (Evening); opened 33.1 hours after delivery | cell: median 4.5 h to open; 17% of opens within 1 h, 94% within 24 h |
+| Opened | yes | opened the email | open rate 24.9% in this cell (Thursday batch 17.5%) |
+| Clicked | yes | clicked through | CTOR 12.6% in this cell (Thursday batch 7.4%) |
+| Booked (conversion) | yes | booked within 7 days of the open, 35 hours after delivery | conversion 3.01% in this cell (Thursday batch 1.41%) |
+| Unsubscribe guardrail | yes | stayed on the list | 0.455% unsubscribe in this cell (Thursday batch 0.950%) |
+| Causal uplift (Stage 6) | yes | serving model: STO uplift $1.41 on RPE, unsubscribe uplift -0.31 pts, net value $1.11 -> STO_send (band $0.47 to $1.91; the model estimates the AVERAGE randomised-policy effect, not a specific slot) | cell mean predicted uplift $1.68; true cell mean $2.66 |
+| Revenue (RPE) | yes | booking value $152.26 (this email's revenue-per-email contribution; the cell averages $6.53) | RPE $6.53 in this cell vs $3.15 for the Thursday batch |
+| Ground truth (simulation) | yes | expected RPE under the batch $10.72 vs under this STO slot $18.14 vs the best action for this guest $35.59 (F&B-Spa \| Wed Morning); counterfactual outcomes: batch no booking / STO books; unsubscribe batch no / STO no | cell mean true effect $5.62 per email |
+
+**F&B and Spa, fatigue: an over-mailed local guest (8+ emails in 30 days) unsubscribes - the 'sleeping dog' the fatigue guardrail watches for**  
+*email #45117 - intent-aligned - F&B and Spa - Local Drive Market Guest*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["Guest &amp; campaign<br/>aligned"]:::ok
+    n1["CRM profile<br/>8 emails / 30 d"]:::bad
+    n2["Horizon cluster (Stage 1)<br/>Mid-horizon"]:::ok
+    n3["Send plan (Stages 1, 4)<br/>Tue Evening (best Wed Midday)"]:::bad
+    n4["Delivery &amp; time to open (Stage 5)<br/>14 min"]:::ok
+    n5["Opened<br/>yes"]:::ok
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["Clicked<br/>yes"]:::ok
+    n7["Booked (conversion)<br/>yes"]:::ok
+    n8["Unsubscribe guardrail<br/>unsubscribed"]:::bad
+    n9["Causal uplift (Stage 6)<br/>$2.12, STO_send"]:::ok
+    n10["Revenue (RPE)<br/>$151.09"]:::ok
+    n11["Ground truth (simulation)<br/>$4.65 per email"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  row0 --> row1
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | OK | This email | Population rate (same cell) |
+|---|---|---|---|
+| Guest & campaign | yes | F&B and Spa email #45117 to a Local Drive Market Guest (13 miles away, decision horizon 5 days); intent-aligned: randomised slot Tuesday 19:00 (Evening) | 2,860 emails in this cell |
+| CRM profile | no | historical open 51.2%, CTOR 46.7%, pre-campaign RPE $3.62, 8 emails in 30 days (over-mailed), usually opens Saturday night | cell median: open 17.2%, 4 emails / 30 d |
+| Horizon cluster (Stage 1) | yes | Mid-horizon (35 d horizon, 482 mi) (Mid-horizon); timing cluster: Sun night openers | 12% of this cell sits in the same horizon cluster |
+| Send plan (Stages 1, 4) | no | model's best slot for this guest (highest expected open x CTOR): Wed Midday (open 51.7%, CTOR 10.9%); this email: Tue Evening (open 47.9%, CTOR 9.0%); the uniform batch would use Thu Morning (open 36.1%, CTOR 6.1%) | cell: expected open (model) 25.2%, observed 24.9% |
+| Delivery & time to open (Stage 5) | yes | delivered Tuesday 19:00 (Evening); opened 14 minutes after delivery | cell: median 4.5 h to open; 17% of opens within 1 h, 94% within 24 h |
+| Opened | yes | opened the email | open rate 24.9% in this cell (Thursday batch 17.5%) |
+| Clicked | yes | clicked through | CTOR 12.6% in this cell (Thursday batch 7.4%) |
+| Booked (conversion) | yes | booked within 7 days of the open, 40 hours after delivery | conversion 3.01% in this cell (Thursday batch 1.41%) |
+| Unsubscribe guardrail | no | UNSUBSCRIBED | 0.455% unsubscribe in this cell (Thursday batch 0.950%) |
+| Causal uplift (Stage 6) | yes | serving model: STO uplift $2.12 on RPE, unsubscribe uplift +0.61 pts, net value $0.75 -> STO_send (band -$0.39 to $1.49; the model estimates the AVERAGE randomised-policy effect, not a specific slot) | cell mean predicted uplift $1.68; true cell mean $2.66 |
+| Revenue (RPE) | yes | booking value $151.09 (this email's revenue-per-email contribution; the cell averages $6.53) | RPE $6.53 in this cell vs $3.15 for the Thursday batch |
+| Ground truth (simulation) | yes | expected RPE under the batch $2.18 vs under this STO slot $6.83 vs the best action for this guest $9.52 (F&B-Spa \| Wed Midday); counterfactual outcomes: batch no booking / STO books; unsubscribe batch no / STO yes | cell mean true effect $5.62 per email |
+
+<img src="outputs/screenshots/08c_streamlit_flow_a_fnb.png" width="900">
+
+**Booking recovery, trigger: a high-intent cart abandoner gets an email 15 minutes after abandoning, opens within minutes and books**  
+*email #23550 - intent-aligned - Booking-Recovery Trigger - High Intent Cart Abandoner*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["Guest &amp; campaign<br/>aligned"]:::ok
+    n1["CRM profile<br/>2 emails / 30 d"]:::ok
+    n2["Horizon cluster (Stage 1)<br/>Short-window local"]:::ok
+    n3["Send plan (Stages 1, 4)<br/>trigger at 15 min"]:::ok
+    n4["Delivery &amp; time to open (Stage 5)<br/>14 min"]:::ok
+    n5["Opened<br/>yes"]:::ok
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["Clicked<br/>yes"]:::ok
+    n7["Booked (conversion)<br/>yes"]:::ok
+    n8["Unsubscribe guardrail<br/>stayed"]:::ok
+    n9["Causal uplift (Stage 6)<br/>$12.90, STO_send"]:::ok
+    n10["Revenue (RPE)<br/>$256.53"]:::ok
+    n11["Ground truth (simulation)<br/>$6.17 per email"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  row0 --> row1
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | OK | This email | Population rate (same cell) |
+|---|---|---|---|
+| Guest & campaign | yes | Booking-Recovery Trigger email #23550 to a High Intent Cart Abandoner (27 miles away, decision horizon 18 days); intent-aligned: event trigger 15 min after abandonment | 3,750 emails in this cell |
+| CRM profile | yes | historical open 15.1%, CTOR 15.1%, pre-campaign RPE $2.69, 2 emails in 30 days, usually opens Sunday night, cart $345 | cell median: open 20.2%, 5 emails / 30 d |
+| Horizon cluster (Stage 1) | yes | Short-window local (8 d horizon, 69 mi) (Short-window local); timing cluster: Sun night openers | 11% of this cell sits in the same horizon cluster |
+| Send plan (Stages 1, 4) | yes | hazard-lag model recommends a 15-minute trigger for a medium-horizon guest (18 days); sent 15 minutes after abandonment | cell: median abandonment-to-send gap 15 min |
+| Delivery & time to open (Stage 5) | yes | delivered Monday 17:00 (Evening); opened 14 minutes after delivery | cell: median 0.7 h to open; 56% of opens within 1 h, 100% within 24 h |
+| Opened | yes | opened the email | open rate 39.2% in this cell (Thursday batch 17.0%) |
+| Clicked | yes | clicked through | CTOR 28.3% in this cell (Thursday batch 11.0%) |
+| Booked (conversion) | yes | booked within 7 days of the open, 12 hours after delivery | conversion 8.69% in this cell (Thursday batch 1.60%) |
+| Unsubscribe guardrail | yes | stayed on the list | 0.320% unsubscribe in this cell (Thursday batch 0.700%) |
+| Causal uplift (Stage 6) | yes | serving model: STO uplift $12.90 on RPE, unsubscribe uplift -0.15 pts, net value $7.86 -> STO_send (band $4.77 to $10.70; the model estimates the AVERAGE randomised-policy effect, not a specific slot) | cell mean predicted uplift $26.03; true cell mean $23.98 |
+| Revenue (RPE) | yes | booking value $256.53 (this email's revenue-per-email contribution; the cell averages $49.18) | RPE $49.18 in this cell vs $9.60 for the Thursday batch |
+| Ground truth (simulation) | yes | expected RPE under the batch $0.36 vs under this STO slot $6.53 vs the best action for this guest $6.53 (Trigger \| 15m after abandonment); counterfactual outcomes: batch no booking / STO books; unsubscribe batch no / STO no | cell mean true effect $40.49 per email |
+
+**Booking recovery, Thursday batch: the abandoner's recovery email goes out days later; no booking - a trigger would have recovered it**  
+*email #66203 - Thursday batch - Booking-Recovery Trigger - High Intent Cart Abandoner*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["Guest &amp; campaign<br/>Thursday batch"]:::ok
+    n1["CRM profile<br/>5 emails / 30 d"]:::ok
+    n2["Horizon cluster (Stage 1)<br/>Mid-horizon"]:::ok
+    n3["Send plan (Stages 1, 4)<br/>batch, +164 h"]:::bad
+    n4["Delivery &amp; time to open (Stage 5)<br/>11 min"]:::ok
+    n5["Opened<br/>yes"]:::ok
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["Clicked<br/>no"]:::bad
+    n7["Booked (conversion)<br/>no"]:::bad
+    n8["Unsubscribe guardrail<br/>stayed"]:::ok
+    n9["Causal uplift (Stage 6)<br/>$48.58, STO_send"]:::ok
+    n10["Revenue (RPE)<br/>$0.00"]:::bad
+    n11["Ground truth (simulation)<br/>$108.33 per email"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  row0 --> row1
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | OK | This email | Population rate (same cell) |
+|---|---|---|---|
+| Guest & campaign | yes | Booking-Recovery Trigger email #66203 to a High Intent Cart Abandoner (1273 miles away, decision horizon 53 days); control: the uniform Thursday 10:00 batch | 15,000 emails in this cell |
+| CRM profile | yes | historical open 26.9%, CTOR 36.9%, pre-campaign RPE $117.02, 5 emails in 30 days, usually opens Sunday morning, cart $771 | cell median: open 20.0%, 5 emails / 30 d |
+| Horizon cluster (Stage 1) | yes | Mid-horizon (35 d horizon, 482 mi) (Mid-horizon); timing cluster: Sun morning openers | 24% of this cell sits in the same horizon cluster |
+| Send plan (Stages 1, 4) | no | hazard-lag model recommends a 60-minute trigger; instead the recovery email waits for the next Thursday 10:00 batch, 164 hours (6.8 days) after abandonment | cell: median abandonment-to-send gap 86 h |
+| Delivery & time to open (Stage 5) | yes | delivered Thursday 10:00 (Morning); opened 11 minutes after delivery | cell: median 0.5 h to open; 70% of opens within 1 h, 100% within 24 h |
+| Opened | yes | opened the email | open rate 17.0% in this cell (Thursday batch 17.0%) |
+| Clicked | no | did not click | CTOR 11.0% in this cell (Thursday batch 11.0%) |
+| Booked (conversion) | no | no booking within 7 days of the open | conversion 1.60% in this cell (Thursday batch 1.60%) |
+| Unsubscribe guardrail | yes | stayed on the list | 0.700% unsubscribe in this cell (Thursday batch 0.700%) |
+| Causal uplift (Stage 6) | yes | serving model: STO uplift $48.58 on RPE, unsubscribe uplift -0.24 pts, net value $29.35 -> STO_send (band $26.43 to $33.86; the model estimates the AVERAGE randomised-policy effect, not a specific slot) | cell mean predicted uplift $23.68; true cell mean $23.56 |
+| Revenue (RPE) | no | no booking, $0 (the cell averages $9.60 per email; the Thursday batch of this stream $9.60) | RPE $9.60 in this cell vs $9.60 for the Thursday batch |
+| Ground truth (simulation) | yes | expected RPE under the batch $23.35 vs under this STO slot $131.67 vs the best action for this guest $162.53 (Trigger \| 15m after abandonment); counterfactual outcomes: batch no booking / STO books; unsubscribe batch no / STO no | cell mean true effect $23.49 per email |
+
+<img src="outputs/screenshots/08d_streamlit_flow_a_trigger.png" width="900">
+
+### Flow B: analysis pipeline (6 scenarios, 2 per stream)
+
+A whole send window goes through thirteen analysis stages - the six pipeline stages and their sub-methods - and every box carries the headline metric its method produced (green = supports shipping, red = does not, grey = not applicable). Window-level numbers are computed on that window and its own Thursday-batch control with the same estimators as the benchmark; stream-level reference rows sit beside them. Each stream has an aligned window and a contrasting one.
+
+**Leisure Stay Offer - Wednesday window, Destination planners (fly-in, long horizon)**  
+*Leisure Stay Offers - window: Wednesday*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["1 Data &amp; randomisation<br/>2,688 aligned vs 18,797 batch emails"]:::ok
+    n1["2 Horizon clusters<br/>Long-horizon fly-in planner: 76%"]:::ok
+    n2["3 Send plan<br/>model open 20.2% vs Thursday 12.2%"]:::ok
+    n3["4 Frequentist<br/>RPE $3.60 -&gt; $11.10 (p 3.4e-05)"]:::ok
+    n4["5 Variance reduction<br/>CUPED CI width -1.2%"]:::ok
+    n5["6 Sequential<br/>mSPRT day 11 / OBF day 11"]:::ok
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["7 Multiplicity<br/>4 of 4 cells rejected by BH"]:::ok
+    n7["8 Bayesian<br/>P(RPE better) = 100.0%"]:::ok
+    n8["9 Hierarchical<br/>P(best day) = 0.97"]:::ok
+    n9["10 Bandit value<br/>expected RPE $3.84 -&gt; $8.01 (oracle $11.01)"]:::ok
+    n10["11 Survival<br/>opened within 24 h: 10.3% -&gt; 17.9%"]:::ok
+    n11["12 Causal uplift<br/>uplift $2.88/email, net $1.93"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  subgraph row2[" "]
+    direction LR
+    n12["13 Decision<br/>SHIP: +$4,951 net value per 1,000"]:::ok
+  end
+  row0 --> row1
+  row1 --> row2
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  style row2 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | Metric | Value |
+|---|---|---|
+| 1 Data & randomisation | Window | Leisure Stay Offers: Wednesday, segments Destination Leisure Planner |
+| 1 Data & randomisation | Aligned / Thursday-batch emails | 2,688 / 18,797 |
+| 1 Data & randomisation | Stream SRM (50,000 emails, planned 50/50) | p = 1.00 |
+| 1 Data & randomisation | Share of the stream's treated emails in this window (expected 14.3% under uniform slot allocation) | 14.3% (binomial p = 0.99) |
+| 1 Data & randomisation | Standardised mean difference, historical open rate / pre-campaign RPE | 0.019 / 0.005 (randomisation check) |
+| 2 Horizon clusters | Horizon-cluster mix of the cell | Long-horizon fly-in planner (53 d horizon, 717 mi) 76%, Mid-horizon (35 d horizon, 482 mi) 16%, Mid-horizon (29 d horizon, 473 mi) 8% |
+| 2 Horizon clusters | Mean decision horizon / distance | 61 days / 776 miles |
+| 2 Horizon clusters | Timing-cluster mix (usual open day / daypart) | Sun night openers 19%, Mon night openers 18% |
+| 2 Horizon clusters | Guest segments in the cell | Destination Leisure Planner 100% |
+| 2 Horizon clusters | Clustering: method / silhouette / ARI vs segment (evaluation only) | kmeans_gpu / 0.260 / 0.28 |
+| 3 Send plan | Model: expected open rate at the window's slots | 20.19% |
+| 3 Send plan | Model: expected open rate at Thursday 10:00 (same guests) | 12.16% |
+| 3 Send plan | Observed open rate in the window / Thursday-batch control | 20.57% / 12.08% |
+| 3 Send plan | Model's best day for these guests | Wednesday (20.2% expected open) |
+| 3 Send plan | Leisure Stay Offers surface accuracy: top-1 / top-3 slot hit, regret vs best | 0.52 / 0.82, 1.53 pts |
+| 4 Frequentist | Open rate C -> T | 12.08% -> 20.57% (z-test p 3.2e-34) |
+| 4 Frequentist | CTOR (clicks / opens) C -> T, delta method | 8.99% -> 15.73%; difference +6.75 pts, 95% CI +3.49 to +10.00 (p 4.9e-05) |
+| 4 Frequentist | Conversion rate C -> T | 0.65% -> 1.90% (2.90x, p 1.8e-11) |
+| 4 Frequentist | Unsubscribe rate C -> T | 0.867% -> 0.335% (p 0.004) |
+| 4 Frequentist | Revenue per email C -> T (Welch) | $3.60 -> $11.10; difference $7.50, 95% CI $3.95 to $11.06 (p 3.4e-05) |
+| 4 Frequentist | Revenue per email difference, bootstrap percentile CI (1,000 resamples) | $4.34 to $11.00 |
+| 5 Variance reduction | Cell effect on RPE, raw -> CUPED | $7.50 -> $7.48 |
+| 5 Variance reduction | Cell SE, raw -> CUPED | $1.188 -> $1.173 |
+| 5 Variance reduction | Cell CI width shrink | 1.2% |
+| 5 Variance reduction | corr(pre-campaign RPE, RPE) in the cell | 0.145 |
+| 5 Variance reduction | Leisure Stay Offers stream variance reduction: CUPED / CUPAC / both | 4.4% / 4.4% / 5.1% |
+| 6 Sequential | RPE difference: mSPRT / O'Brien-Fleming / naive-peek stop | day 11 / day 11 / day 4 |
+| 6 Sequential | Day-21 always-valid p | 0.001 |
+| 6 Sequential | Day-21 z | 4.14 |
+| 6 Sequential | A/A Type-I error at the last look: naive / mSPRT / O'Brien-Fleming | 18.6% / 1.9% / 6.1% (nominal 5%) |
+| 7 Multiplicity | Cells in this window | 4 (day x daypart) |
+| 7 Multiplicity | Open-rate cells rejected: raw / Bonferroni / Holm / BH | 4 / 4 / 4 / 4 of 4 |
+| 7 Multiplicity | Smallest BH-adjusted p in the window | 9.0e-29 |
+| 7 Multiplicity | Mean observed open-rate lift of these cells | +8.7 pts (simulator truth +9.5) |
+| 7 Multiplicity | All 84 cells, discoveries: none / Bonferroni / Holm / BH | 58 / 49 / 52 / 55 (BH false-discovery proportion 0.00) |
+| 7 Multiplicity | Permutation null, false rejections per 84 tests: raw / BH | 4.2 / 0.07 |
+| 8 Bayesian | P(window beats batch): open / conversion / unsubscribe lower | 1.0000 / 1.0000 / 0.9990 |
+| 8 Bayesian | P(RPE better), hurdle-LogNormal posterior | 1.0000 |
+| 8 Bayesian | RPE posterior median, batch -> window | $3.65 -> $11.25 |
+| 8 Bayesian | RPE multiple: posterior median and 95% credible interval | 3.08x [2.10x, 4.48x] |
+| 8 Bayesian | Bookings behind the posterior (batch / window) | 123 / 51 |
+| 9 Hierarchical | Open rate by day: raw -> hierarchical (truth, audit) | Wed 22.9% -> 22.5% (23.6%) |
+| 9 Hierarchical | Shrinkage factor (share of the day's raw deviation kept) | Wed 0.07 |
+| 9 Hierarchical | Posterior P(best day of the week) for the window's day(s) | 0.97 |
+| 9 Hierarchical | All cells, RMSE vs realised rate (pts): no pooling / hierarchical / pool within stream | 1.15 / 1.36 / 4.26 |
+| 10 Bandit value | Expected RPE of these guests: Thursday batch / this window / per-guest oracle (audit) | $3.84 / $8.01 / $11.01 |
+| 10 Bandit value | Value capture of the oracle: batch -> window | 35% -> 73% |
+| 10 Bandit value | Leisure Stay Offers holdout value: Thursday / best learner / best fixed window / oracle | $6.30 / $12.17 / $13.32 / $16.92 |
+| 10 Bandit value | Learner captures of the oracle-vs-Thursday gap (all streams, 60k emails) | 80% (the fixed best window: 85%) |
+| 11 Survival | Median hours to open (openers): batch -> window | 5.4 -> 7.7 |
+| 11 Survival | Share of opens within 1 h / 4 h / 24 h, window | 8% / 32% / 87% |
+| 11 Survival | Share of opens within 1 h / 4 h / 24 h, batch | 12% / 42% / 86% |
+| 11 Survival | Emails opened within 24 h of delivery: batch -> window | 10.3% -> 17.9% |
+| 11 Survival | Cox PH hazard ratio of opening, STO vs batch (all streams) | 1.46 (held-out C-index 0.694) |
+| 12 Causal uplift | Serving model: mean uplift on RPE / unsubscribe uplift | $2.88 / -0.24 pts |
+| 12 Causal uplift | Serving model: net value per email, share told to send | $1.93, 100% 'STO_send' |
+| 12 Causal uplift | Effect of the RANDOMISED STO policy (model estimate vs simulator truth) | $2.88 vs $1.51 |
+| 12 Causal uplift | Effect of THIS window: observed difference / simulator truth | $7.50 / $4.17 |
+| 12 Causal uplift | Leisure Stay Offers best CATE model by Qini / within-stream Spearman vs truth | linear_s / 0.69 |
+| 12 Causal uplift | Note | the CATE model estimates the average effect of the randomised policy over all slots; whether THIS window is a good one is Stages 3-10's job |
+| 13 Decision | Revenue per email, batch -> window | $3.60 -> $11.10 (+209%) |
+| 13 Decision | Incremental revenue per 1,000 emails | $7,504 |
+| 13 Decision | Incremental bookings per 1,000 emails | +12.4 |
+| 13 Decision | Unsubscribes per 1,000: batch -> window | 8.7 -> 3.3 (-5.3); one-sided p(rise) = 1.00 |
+| 13 Decision | Net value per 1,000 (margin 60% x dRPE - unsubscribe LTV $85 x dUnsub - send cost) | $4,951 |
+| 13 Decision | Decision | SHIP: send this window; the stream's best aligned window earns $14.80 per email, so this window leaves $3.70 per email on the table |
+
+**Leisure Stay Offer - a Thursday slot, all guests (no real change)**  
+*Leisure Stay Offers - window: Thursday*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["1 Data &amp; randomisation<br/>3,572 aligned vs 25,000 batch emails"]:::ok
+    n1["2 Horizon clusters<br/>Long-horizon fly-in planner: 72%"]:::ok
+    n2["3 Send plan<br/>model open 14.5% vs Thursday 14.0%"]:::ok
+    n3["4 Frequentist<br/>RPE $5.45 -&gt; $4.69 (p 0.454)"]:::bad
+    n4["5 Variance reduction<br/>CUPED CI width -1.5%"]:::ok
+    n5["6 Sequential<br/>mSPRT not reached in 21 days / OBF not reached in 21 days"]:::bad
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["7 Multiplicity<br/>0 of 4 cells rejected by BH"]:::bad
+    n7["8 Bayesian<br/>P(RPE better) = 28.7%"]:::bad
+    n8["9 Hierarchical<br/>P(best day) = 0.00"]:::bad
+    n9["10 Bandit value<br/>expected RPE $6.29 -&gt; $6.15 (oracle $16.66)"]:::bad
+    n10["11 Survival<br/>opened within 24 h: 12.2% -&gt; 12.2%"]:::bad
+    n11["12 Causal uplift<br/>uplift $3.27/email, net $2.20"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  subgraph row2[" "]
+    direction LR
+    n12["13 Decision<br/>HOLD: -$364 net value per 1,000"]:::bad
+  end
+  row0 --> row1
+  row1 --> row2
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  style row2 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | Metric | Value |
+|---|---|---|
+| 1 Data & randomisation | Window | Leisure Stay Offers: Thursday |
+| 1 Data & randomisation | Aligned / Thursday-batch emails | 3,572 / 25,000 |
+| 1 Data & randomisation | Stream SRM (50,000 emails, planned 50/50) | p = 1.00 |
+| 1 Data & randomisation | Share of the stream's treated emails in this window (expected 14.3% under uniform slot allocation) | 14.3% (binomial p = 0.99) |
+| 1 Data & randomisation | Standardised mean difference, historical open rate / pre-campaign RPE | 0.013 / 0.001 (randomisation check) |
+| 2 Horizon clusters | Horizon-cluster mix of the cell | Long-horizon fly-in planner (53 d horizon, 717 mi) 72%, Mid-horizon (35 d horizon, 482 mi) 19%, Mid-horizon (29 d horizon, 473 mi) 8% |
+| 2 Horizon clusters | Mean decision horizon / distance | 55 days / 715 miles |
+| 2 Horizon clusters | Timing-cluster mix (usual open day / daypart) | Sun morning openers 21%, Sun night openers 20% |
+| 2 Horizon clusters | Guest segments in the cell | Destination Leisure Planner 75%, Repeat Resort VIP 25% |
+| 2 Horizon clusters | Clustering: method / silhouette / ARI vs segment (evaluation only) | kmeans_gpu / 0.260 / 0.28 |
+| 3 Send plan | Model: expected open rate at the window's slots | 14.54% |
+| 3 Send plan | Model: expected open rate at Thursday 10:00 (same guests) | 14.04% |
+| 3 Send plan | Observed open rate in the window / Thursday-batch control | 14.39% / 14.10% |
+| 3 Send plan | Model's best day for these guests | Wednesday (22.2% expected open) |
+| 3 Send plan | Leisure Stay Offers surface accuracy: top-1 / top-3 slot hit, regret vs best | 0.52 / 0.82, 1.53 pts |
+| 4 Frequentist | Open rate C -> T | 14.10% -> 14.39% (z-test p 0.642) |
+| 4 Frequentist | CTOR (clicks / opens) C -> T, delta method | 9.79% -> 8.17%; difference -1.62 pts, 95% CI -4.18 to +0.95 (p 0.217) |
+| 4 Frequentist | Conversion rate C -> T | 0.92% -> 0.84% (0.91x, p 0.637) |
+| 4 Frequentist | Unsubscribe rate C -> T | 0.900% -> 0.784% (p 0.488) |
+| 4 Frequentist | Revenue per email C -> T (Welch) | $5.45 -> $4.69; difference -$0.76, 95% CI -$2.76 to $1.23 (p 0.454) |
+| 4 Frequentist | Revenue per email difference, bootstrap percentile CI (1,000 resamples) | -$2.62 to $1.41 |
+| 5 Variance reduction | Cell effect on RPE, raw -> CUPED | -$0.76 -> -$0.72 |
+| 5 Variance reduction | Cell SE, raw -> CUPED | $1.161 -> $1.144 |
+| 5 Variance reduction | Cell CI width shrink | 1.5% |
+| 5 Variance reduction | corr(pre-campaign RPE, RPE) in the cell | 0.162 |
+| 5 Variance reduction | Leisure Stay Offers stream variance reduction: CUPED / CUPAC / both | 4.4% / 4.4% / 5.1% |
+| 6 Sequential | RPE difference: mSPRT / O'Brien-Fleming / naive-peek stop | not reached in 21 days / not reached in 21 days / not reached in 21 days |
+| 6 Sequential | Day-21 always-valid p | 0.616 |
+| 6 Sequential | Day-21 z | -0.75 |
+| 6 Sequential | A/A Type-I error at the last look: naive / mSPRT / O'Brien-Fleming | 18.6% / 1.9% / 6.1% (nominal 5%) |
+| 7 Multiplicity | Cells in this window | 4 (day x daypart) |
+| 7 Multiplicity | Open-rate cells rejected: raw / Bonferroni / Holm / BH | 0 / 0 / 0 / 0 of 4 |
+| 7 Multiplicity | Smallest BH-adjusted p in the window | 0.170 |
+| 7 Multiplicity | Mean observed open-rate lift of these cells | +0.3 pts (simulator truth +0.0) |
+| 7 Multiplicity | All 84 cells, discoveries: none / Bonferroni / Holm / BH | 58 / 49 / 52 / 55 (BH false-discovery proportion 0.00) |
+| 7 Multiplicity | Permutation null, false rejections per 84 tests: raw / BH | 4.2 / 0.07 |
+| 8 Bayesian | P(window beats batch): open / conversion / unsubscribe lower | 0.6847 / 0.3496 / 0.7296 |
+| 8 Bayesian | P(RPE better), hurdle-LogNormal posterior | 0.2873 |
+| 8 Bayesian | RPE posterior median, batch -> window | $5.48 -> $4.86 |
+| 8 Bayesian | RPE multiple: posterior median and 95% credible interval | 0.89x [0.57x, 1.35x] |
+| 8 Bayesian | Bookings behind the posterior (batch / window) | 230 / 30 |
+| 9 Hierarchical | Open rate by day: raw -> hierarchical (truth, audit) | Thu 14.4% -> 14.6% (14.1%) |
+| 9 Hierarchical | Shrinkage factor (share of the day's raw deviation kept) | Thu 0.04 |
+| 9 Hierarchical | Posterior P(best day of the week) for the window's day(s) | 0.00 |
+| 9 Hierarchical | All cells, RMSE vs realised rate (pts): no pooling / hierarchical / pool within stream | 1.15 / 1.36 / 4.26 |
+| 10 Bandit value | Expected RPE of these guests: Thursday batch / this window / per-guest oracle (audit) | $6.29 / $6.15 / $16.66 |
+| 10 Bandit value | Value capture of the oracle: batch -> window | 38% -> 37% |
+| 10 Bandit value | Leisure Stay Offers holdout value: Thursday / best learner / best fixed window / oracle | $6.30 / $12.17 / $13.32 / $16.92 |
+| 10 Bandit value | Learner captures of the oracle-vs-Thursday gap (all streams, 60k emails) | 80% (the fixed best window: 85%) |
+| 11 Survival | Median hours to open (openers): batch -> window | 5.2 -> 7.3 |
+| 11 Survival | Share of opens within 1 h / 4 h / 24 h, window | 10% / 33% / 85% |
+| 11 Survival | Share of opens within 1 h / 4 h / 24 h, batch | 13% / 43% / 87% |
+| 11 Survival | Emails opened within 24 h of delivery: batch -> window | 12.2% -> 12.2% |
+| 11 Survival | Cox PH hazard ratio of opening, STO vs batch (all streams) | 1.46 (held-out C-index 0.694) |
+| 12 Causal uplift | Serving model: mean uplift on RPE / unsubscribe uplift | $3.27 / -0.28 pts |
+| 12 Causal uplift | Serving model: net value per email, share told to send | $2.20, 100% 'STO_send' |
+| 12 Causal uplift | Effect of the RANDOMISED STO policy (model estimate vs simulator truth) | $3.27 vs $2.15 |
+| 12 Causal uplift | Effect of THIS window: observed difference / simulator truth | -$0.76 / -$0.15 |
+| 12 Causal uplift | Leisure Stay Offers best CATE model by Qini / within-stream Spearman vs truth | linear_s / 0.69 |
+| 12 Causal uplift | Note | the CATE model estimates the average effect of the randomised policy over all slots; whether THIS window is a good one is Stages 3-10's job |
+| 13 Decision | Revenue per email, batch -> window | $5.45 -> $4.69 (-14%) |
+| 13 Decision | Incremental revenue per 1,000 emails | $-764 |
+| 13 Decision | Incremental bookings per 1,000 emails | -0.8 |
+| 13 Decision | Unsubscribes per 1,000: batch -> window | 9.0 -> 7.8 (-1.2); one-sided p(rise) = 0.76 |
+| 13 Decision | Net value per 1,000 (margin 60% x dRPE - unsubscribe LTV $85 x dUnsub - send cost) | $-364 |
+| 13 Decision | Decision | HOLD: no significant lift in revenue per email (p 0.454); no incremental net value - keep these guests on the current schedule or move them to a better window |
+
+<img src="outputs/screenshots/08e_streamlit_flow_b_leisure.png" width="900">
+
+**F&B and Spa - Tuesday + Wednesday window, Local drive-market guests**  
+*F&B and Spa - window: Tuesday, Wednesday*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["1 Data &amp; randomisation<br/>3,106 aligned vs 11,060 batch emails"]:::ok
+    n1["2 Horizon clusters<br/>Short-window local: 82%"]:::ok
+    n2["3 Send plan<br/>model open 22.3% vs Thursday 16.4%"]:::ok
+    n3["4 Frequentist<br/>RPE $2.84 -&gt; $4.48 (p 0.011)"]:::ok
+    n4["5 Variance reduction<br/>CUPED CI width -2.0%"]:::ok
+    n5["6 Sequential<br/>mSPRT not reached in 21 days / OBF day 17"]:::bad
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["7 Multiplicity<br/>7 of 8 cells rejected by BH"]:::ok
+    n7["8 Bayesian<br/>P(RPE better) = 99.7%"]:::ok
+    n8["9 Hierarchical<br/>P(best day) = 1.00"]:::ok
+    n9["10 Bandit value<br/>expected RPE $2.17 -&gt; $6.26 (oracle $9.11)"]:::ok
+    n10["11 Survival<br/>opened within 24 h: 15.6% -&gt; 21.6%"]:::ok
+    n11["12 Causal uplift<br/>uplift $0.97/email, net $0.70"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  subgraph row2[" "]
+    direction LR
+    n12["13 Decision<br/>SHIP: +$1,415 net value per 1,000"]:::ok
+  end
+  row0 --> row1
+  row1 --> row2
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  style row2 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | Metric | Value |
+|---|---|---|
+| 1 Data & randomisation | Window | F&B and Spa: Tuesday, Wednesday, segments Local Drive Market Guest |
+| 1 Data & randomisation | Aligned / Thursday-batch emails | 3,106 / 11,060 |
+| 1 Data & randomisation | Stream SRM (40,000 emails, planned 50/50) | p = 1.00 |
+| 1 Data & randomisation | Share of the stream's treated emails in this window (expected 28.6% under uniform slot allocation) | 28.6% (binomial p = 0.98) |
+| 1 Data & randomisation | Standardised mean difference, historical open rate / pre-campaign RPE | 0.008 / 0.037 (randomisation check) |
+| 2 Horizon clusters | Horizon-cluster mix of the cell | Short-window local (8 d horizon, 69 mi) 82%, Mid-horizon (35 d horizon, 482 mi) 9%, Mid-horizon (29 d horizon, 473 mi) 9% |
+| 2 Horizon clusters | Mean decision horizon / distance | 6 days / 51 miles |
+| 2 Horizon clusters | Timing-cluster mix (usual open day / daypart) | Sun morning openers 29%, Sun night openers 22% |
+| 2 Horizon clusters | Guest segments in the cell | Local Drive Market Guest 100% |
+| 2 Horizon clusters | Clustering: method / silhouette / ARI vs segment (evaluation only) | kmeans_gpu / 0.260 / 0.28 |
+| 3 Send plan | Model: expected open rate at the window's slots | 22.28% |
+| 3 Send plan | Model: expected open rate at Thursday 10:00 (same guests) | 16.36% |
+| 3 Send plan | Observed open rate in the window / Thursday-batch control | 23.15% / 16.86% |
+| 3 Send plan | Model's best day for these guests | Wednesday (22.8% expected open) |
+| 3 Send plan | F&B and Spa surface accuracy: top-1 / top-3 slot hit, regret vs best | 0.29 / 0.68, 1.81 pts |
+| 4 Frequentist | Open rate C -> T | 16.86% -> 23.15% (z-test p 1.1e-15) |
+| 4 Frequentist | CTOR (clicks / opens) C -> T, delta method | 7.18% -> 12.66%; difference +5.47 pts, 95% CI +2.77 to +8.17 (p 7.1e-05) |
+| 4 Frequentist | Conversion rate C -> T | 1.32% -> 2.41% (1.83x, p 1.4e-05) |
+| 4 Frequentist | Unsubscribe rate C -> T | 0.995% -> 0.483% (p 0.007) |
+| 4 Frequentist | Revenue per email C -> T (Welch) | $2.84 -> $4.48; difference $1.64, 95% CI $0.37 to $2.91 (p 0.011) |
+| 4 Frequentist | Revenue per email difference, bootstrap percentile CI (1,000 resamples) | $0.42 to $2.85 |
+| 5 Variance reduction | Cell effect on RPE, raw -> CUPED | $1.64 -> $1.85 |
+| 5 Variance reduction | Cell SE, raw -> CUPED | $0.611 -> $0.598 |
+| 5 Variance reduction | Cell CI width shrink | 2.0% |
+| 5 Variance reduction | corr(pre-campaign RPE, RPE) in the cell | 0.191 |
+| 5 Variance reduction | F&B and Spa stream variance reduction: CUPED / CUPAC / both | 7.3% / 5.4% / 7.2% |
+| 6 Sequential | RPE difference: mSPRT / O'Brien-Fleming / naive-peek stop | not reached in 21 days / day 17 / day 14 |
+| 6 Sequential | Day-21 always-valid p | 0.191 |
+| 6 Sequential | Day-21 z | 2.53 |
+| 6 Sequential | A/A Type-I error at the last look: naive / mSPRT / O'Brien-Fleming | 18.6% / 1.9% / 6.1% (nominal 5%) |
+| 7 Multiplicity | Cells in this window | 8 (day x daypart) |
+| 7 Multiplicity | Open-rate cells rejected: raw / Bonferroni / Holm / BH | 8 / 7 / 7 / 7 of 8 |
+| 7 Multiplicity | Smallest BH-adjusted p in the window | 3.6e-13 |
+| 7 Multiplicity | Mean observed open-rate lift of these cells | +7.1 pts (simulator truth +8.5) |
+| 7 Multiplicity | All 84 cells, discoveries: none / Bonferroni / Holm / BH | 58 / 49 / 52 / 55 (BH false-discovery proportion 0.00) |
+| 7 Multiplicity | Permutation null, false rejections per 84 tests: raw / BH | 4.2 / 0.07 |
+| 8 Bayesian | P(window beats batch): open / conversion / unsubscribe lower | 1.0000 / 1.0000 / 0.9972 |
+| 8 Bayesian | P(RPE better), hurdle-LogNormal posterior | 0.9969 |
+| 8 Bayesian | RPE posterior median, batch -> window | $2.88 -> $4.59 |
+| 8 Bayesian | RPE multiple: posterior median and 95% credible interval | 1.59x [1.14x, 2.22x] |
+| 8 Bayesian | Bookings behind the posterior (batch / window) | 146 / 75 |
+| 9 Hierarchical | Open rate by day: raw -> hierarchical (truth, audit) | Tue 24.9% -> 24.6% (26.1%); Wed 24.2% -> 23.9% (25.9%) |
+| 9 Hierarchical | Shrinkage factor (share of the day's raw deviation kept) | Tue 0.08, Wed 0.08 |
+| 9 Hierarchical | Posterior P(best day of the week) for the window's day(s) | 1.00 |
+| 9 Hierarchical | All cells, RMSE vs realised rate (pts): no pooling / hierarchical / pool within stream | 1.15 / 1.36 / 4.26 |
+| 10 Bandit value | Expected RPE of these guests: Thursday batch / this window / per-guest oracle (audit) | $2.17 / $6.26 / $9.11 |
+| 10 Bandit value | Value capture of the oracle: batch -> window | 24% -> 69% |
+| 10 Bandit value | F&B and Spa holdout value: Thursday / best learner / best fixed window / oracle | $1.64 / $9.63 / $10.63 / $11.92 |
+| 10 Bandit value | Learner captures of the oracle-vs-Thursday gap (all streams, 60k emails) | 80% (the fixed best window: 85%) |
+| 11 Survival | Median hours to open (openers): batch -> window | 3.2 -> 4.7 |
+| 11 Survival | Share of opens within 1 h / 4 h / 24 h, window | 17% / 45% / 93% |
+| 11 Survival | Share of opens within 1 h / 4 h / 24 h, batch | 19% / 57% / 93% |
+| 11 Survival | Emails opened within 24 h of delivery: batch -> window | 15.6% -> 21.6% |
+| 11 Survival | Cox PH hazard ratio of opening, STO vs batch (all streams) | 1.46 (held-out C-index 0.694) |
+| 12 Causal uplift | Serving model: mean uplift on RPE / unsubscribe uplift | $0.97 / -0.14 pts |
+| 12 Causal uplift | Serving model: net value per email, share told to send | $0.70, 68% 'STO_send' |
+| 12 Causal uplift | Effect of the RANDOMISED STO policy (model estimate vs simulator truth) | $0.97 vs $1.91 |
+| 12 Causal uplift | Effect of THIS window: observed difference / simulator truth | $1.64 / $4.10 |
+| 12 Causal uplift | F&B and Spa best CATE model by Qini / within-stream Spearman vs truth | linear_s / 0.67 |
+| 12 Causal uplift | Note | the CATE model estimates the average effect of the randomised policy over all slots; whether THIS window is a good one is Stages 3-10's job |
+| 13 Decision | Revenue per email, batch -> window | $2.84 -> $4.48 (+58%) |
+| 13 Decision | Incremental revenue per 1,000 emails | $1,639 |
+| 13 Decision | Incremental bookings per 1,000 emails | +10.9 |
+| 13 Decision | Unsubscribes per 1,000: batch -> window | 9.9 -> 4.8 (-5.1); one-sided p(rise) = 1.00 |
+| 13 Decision | Net value per 1,000 (margin 60% x dRPE - unsubscribe LTV $85 x dUnsub - send cost) | $1,415 |
+| 13 Decision | Decision | SHIP: send this window; the stream's best aligned window earns $6.90 per email, so this window leaves $2.42 per email on the table |
+
+**F&B and Spa - Friday window, all guests (a weak day)**  
+*F&B and Spa - window: Friday*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["1 Data &amp; randomisation<br/>2,856 aligned vs 20,000 batch emails"]:::ok
+    n1["2 Horizon clusters<br/>Short-window local: 77%"]:::ok
+    n2["3 Send plan<br/>model open 17.5% vs Thursday 17.3%"]:::ok
+    n3["4 Frequentist<br/>RPE $3.15 -&gt; $3.56 (p 0.509)"]:::bad
+    n4["5 Variance reduction<br/>CUPED CI width -2.7%"]:::ok
+    n5["6 Sequential<br/>mSPRT not reached in 21 days / OBF not reached in 21 days"]:::bad
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["7 Multiplicity<br/>0 of 4 cells rejected by BH"]:::bad
+    n7["8 Bayesian<br/>P(RPE better) = 79.0%"]:::bad
+    n8["9 Hierarchical<br/>P(best day) = 0.00"]:::bad
+    n9["10 Bandit value<br/>expected RPE $2.64 -&gt; $4.16 (oracle $11.61)"]:::bad
+    n10["11 Survival<br/>opened within 24 h: 16.3% -&gt; 17.0%"]:::ok
+    n11["12 Causal uplift<br/>uplift $1.55/email, net $1.09"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  subgraph row2[" "]
+    direction LR
+    n12["13 Decision<br/>HOLD: +$157 net value per 1,000"]:::bad
+  end
+  row0 --> row1
+  row1 --> row2
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  style row2 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | Metric | Value |
+|---|---|---|
+| 1 Data & randomisation | Window | F&B and Spa: Friday |
+| 1 Data & randomisation | Aligned / Thursday-batch emails | 2,856 / 20,000 |
+| 1 Data & randomisation | Stream SRM (40,000 emails, planned 50/50) | p = 1.00 |
+| 1 Data & randomisation | Share of the stream's treated emails in this window (expected 14.3% under uniform slot allocation) | 14.3% (binomial p = 0.99) |
+| 1 Data & randomisation | Standardised mean difference, historical open rate / pre-campaign RPE | 0.004 / 0.018 (randomisation check) |
+| 2 Horizon clusters | Horizon-cluster mix of the cell | Short-window local (8 d horizon, 69 mi) 77%, Mid-horizon (35 d horizon, 482 mi) 12%, Mid-horizon (29 d horizon, 473 mi) 9% |
+| 2 Horizon clusters | Mean decision horizon / distance | 8 days / 68 miles |
+| 2 Horizon clusters | Timing-cluster mix (usual open day / daypart) | Sun morning openers 22%, Sun night openers 20% |
+| 2 Horizon clusters | Guest segments in the cell | Local Drive Market Guest 55%, Spa Wellness Enthusiast 45% |
+| 2 Horizon clusters | Clustering: method / silhouette / ARI vs segment (evaluation only) | kmeans_gpu / 0.260 / 0.28 |
+| 3 Send plan | Model: expected open rate at the window's slots | 17.55% |
+| 3 Send plan | Model: expected open rate at Thursday 10:00 (same guests) | 17.28% |
+| 3 Send plan | Observed open rate in the window / Thursday-batch control | 17.96% / 17.50% |
+| 3 Send plan | Model's best day for these guests | Wednesday (24.8% expected open) |
+| 3 Send plan | F&B and Spa surface accuracy: top-1 / top-3 slot hit, regret vs best | 0.29 / 0.68, 1.81 pts |
+| 4 Frequentist | Open rate C -> T | 17.50% -> 17.96% (z-test p 0.544) |
+| 4 Frequentist | CTOR (clicks / opens) C -> T, delta method | 7.40% -> 9.94%; difference +2.54 pts, 95% CI -0.19 to +5.27 (p 0.068) |
+| 4 Frequentist | Conversion rate C -> T | 1.41% -> 1.65% (1.17x, p 0.323) |
+| 4 Frequentist | Unsubscribe rate C -> T | 0.950% -> 1.050% (p 0.607) |
+| 4 Frequentist | Revenue per email C -> T (Welch) | $3.15 -> $3.56; difference $0.41, 95% CI -$0.81 to $1.63 (p 0.509) |
+| 4 Frequentist | Revenue per email difference, bootstrap percentile CI (1,000 resamples) | -$0.82 to $1.61 |
+| 5 Variance reduction | Cell effect on RPE, raw -> CUPED | $0.41 -> $0.53 |
+| 5 Variance reduction | Cell SE, raw -> CUPED | $0.646 -> $0.629 |
+| 5 Variance reduction | Cell CI width shrink | 2.7% |
+| 5 Variance reduction | corr(pre-campaign RPE, RPE) in the cell | 0.225 |
+| 5 Variance reduction | F&B and Spa stream variance reduction: CUPED / CUPAC / both | 7.3% / 5.4% / 7.2% |
+| 6 Sequential | RPE difference: mSPRT / O'Brien-Fleming / naive-peek stop | not reached in 21 days / not reached in 21 days / not reached in 21 days |
+| 6 Sequential | Day-21 always-valid p | 0.860 |
+| 6 Sequential | Day-21 z | 0.66 |
+| 6 Sequential | A/A Type-I error at the last look: naive / mSPRT / O'Brien-Fleming | 18.6% / 1.9% / 6.1% (nominal 5%) |
+| 7 Multiplicity | Cells in this window | 4 (day x daypart) |
+| 7 Multiplicity | Open-rate cells rejected: raw / Bonferroni / Holm / BH | 0 / 0 / 0 / 0 of 4 |
+| 7 Multiplicity | Smallest BH-adjusted p in the window | 0.164 |
+| 7 Multiplicity | Mean observed open-rate lift of these cells | +0.5 pts (simulator truth +1.5) |
+| 7 Multiplicity | All 84 cells, discoveries: none / Bonferroni / Holm / BH | 58 / 49 / 52 / 55 (BH false-discovery proportion 0.00) |
+| 7 Multiplicity | Permutation null, false rejections per 84 tests: raw / BH | 4.2 / 0.07 |
+| 8 Bayesian | P(window beats batch): open / conversion / unsubscribe lower | 0.7327 / 0.8515 / 0.2725 |
+| 8 Bayesian | P(RPE better), hurdle-LogNormal posterior | 0.7896 |
+| 8 Bayesian | RPE posterior median, batch -> window | $3.16 -> $3.67 |
+| 8 Bayesian | RPE multiple: posterior median and 95% credible interval | 1.16x [0.81x, 1.65x] |
+| 8 Bayesian | Bookings behind the posterior (batch / window) | 282 / 47 |
+| 9 Hierarchical | Open rate by day: raw -> hierarchical (truth, audit) | Fri 17.9% -> 18.1% (19.0%) |
+| 9 Hierarchical | Shrinkage factor (share of the day's raw deviation kept) | Fri 0.06 |
+| 9 Hierarchical | Posterior P(best day of the week) for the window's day(s) | 0.00 |
+| 9 Hierarchical | All cells, RMSE vs realised rate (pts): no pooling / hierarchical / pool within stream | 1.15 / 1.36 / 4.26 |
+| 10 Bandit value | Expected RPE of these guests: Thursday batch / this window / per-guest oracle (audit) | $2.64 / $4.16 / $11.61 |
+| 10 Bandit value | Value capture of the oracle: batch -> window | 23% -> 36% |
+| 10 Bandit value | F&B and Spa holdout value: Thursday / best learner / best fixed window / oracle | $1.64 / $9.63 / $10.63 / $11.92 |
+| 10 Bandit value | Learner captures of the oracle-vs-Thursday gap (all streams, 60k emails) | 80% (the fixed best window: 85%) |
+| 11 Survival | Median hours to open (openers): batch -> window | 3.0 -> 4.6 |
+| 11 Survival | Share of opens within 1 h / 4 h / 24 h, window | 15% / 47% / 95% |
+| 11 Survival | Share of opens within 1 h / 4 h / 24 h, batch | 21% / 58% / 93% |
+| 11 Survival | Emails opened within 24 h of delivery: batch -> window | 16.3% -> 17.0% |
+| 11 Survival | Cox PH hazard ratio of opening, STO vs batch (all streams) | 1.46 (held-out C-index 0.694) |
+| 12 Causal uplift | Serving model: mean uplift on RPE / unsubscribe uplift | $1.55 / -0.20 pts |
+| 12 Causal uplift | Serving model: net value per email, share told to send | $1.09, 78% 'STO_send' |
+| 12 Causal uplift | Effect of the RANDOMISED STO policy (model estimate vs simulator truth) | $1.55 vs $2.67 |
+| 12 Causal uplift | Effect of THIS window: observed difference / simulator truth | $0.41 / $1.52 |
+| 12 Causal uplift | F&B and Spa best CATE model by Qini / within-stream Spearman vs truth | linear_s / 0.67 |
+| 12 Causal uplift | Note | the CATE model estimates the average effect of the randomised policy over all slots; whether THIS window is a good one is Stages 3-10's job |
+| 13 Decision | Revenue per email, batch -> window | $3.15 -> $3.56 (+13%) |
+| 13 Decision | Incremental revenue per 1,000 emails | $410 |
+| 13 Decision | Incremental bookings per 1,000 emails | +2.4 |
+| 13 Decision | Unsubscribes per 1,000: batch -> window | 9.5 -> 10.5 (+1.0); one-sided p(rise) = 0.30 |
+| 13 Decision | Net value per 1,000 (margin 60% x dRPE - unsubscribe LTV $85 x dUnsub - send cost) | $157 |
+| 13 Decision | Decision | HOLD: no significant lift in revenue per email (p 0.509) - keep these guests on the current schedule or move them to a better window |
+
+<img src="outputs/screenshots/08f_streamlit_flow_b_fnb.png" width="900">
+
+**Booking recovery - trigger within 1 hour, short-horizon abandoners (<= 7 days)**  
+*Booking-Recovery Trigger - window: 15 min, 60 min*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["1 Data &amp; randomisation<br/>943 aligned vs 1,945 batch emails"]:::ok
+    n1["2 Horizon clusters<br/>Mid-horizon: 35%"]:::na
+    n2["3 Send plan<br/>model's lag for short-horizon guests: 15 min"]:::ok
+    n3["4 Frequentist<br/>RPE $13.54 -&gt; $82.30 (p 1.2e-17)"]:::ok
+    n4["5 Variance reduction<br/>CUPED CI width -3.3%"]:::ok
+    n5["6 Sequential<br/>mSPRT day 6 / OBF day 6"]:::ok
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["7 Multiplicity<br/>28 of 28 cells rejected by BH"]:::ok
+    n7["8 Bayesian<br/>P(RPE better) = 100.0%"]:::ok
+    n8["9 Hierarchical<br/>no weekday curve (trigger)"]:::na
+    n9["10 Bandit value<br/>expected RPE $12.01 -&gt; $82.94 (oracle $97.89)"]:::ok
+    n10["11 Survival<br/>recovered within 24 h: 0.4% -&gt; 14.4%"]:::ok
+    n11["12 Causal uplift<br/>uplift $33.94/email, net $20.52"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  subgraph row2[" "]
+    direction LR
+    n12["13 Decision<br/>SHIP: +$42,076 net value per 1,000"]:::ok
+  end
+  row0 --> row1
+  row1 --> row2
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  style row2 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | Metric | Value |
+|---|---|---|
+| 1 Data & randomisation | Window | Booking-Recovery Trigger: 15 min, 60 min, decision horizon 1-7 days |
+| 1 Data & randomisation | Aligned / Thursday-batch emails | 943 / 1,945 |
+| 1 Data & randomisation | Stream SRM (30,000 emails, planned 50/50) | p = 1.00 |
+| 1 Data & randomisation | Share of the stream's treated emails in this window (expected 50.0% under uniform lag allocation) | 50.0% (binomial p = 1.00) |
+| 1 Data & randomisation | Standardised mean difference, historical open rate / pre-campaign RPE | 0.023 / 0.045 (randomisation check) |
+| 2 Horizon clusters | Horizon-cluster mix of the cell | Mid-horizon (29 d horizon, 473 mi) 35%, Short-window local (8 d horizon, 69 mi) 35%, Mid-horizon (35 d horizon, 482 mi) 22% |
+| 2 Horizon clusters | Mean decision horizon / distance | 5 days / 521 miles |
+| 2 Horizon clusters | Timing-cluster mix (usual open day / daypart) | Sun night openers 39%, Sun morning openers 36% |
+| 2 Horizon clusters | Guest segments in the cell | High Intent Cart Abandoner 100% |
+| 2 Horizon clusters | Clustering: method / silhouette / ARI vs segment (evaluation only) | kmeans_gpu / 0.260 / 0.28 |
+| 3 Send plan | Decision-horizon bands in the cell | short 100% |
+| 3 Send plan | Hazard-model recommended lag by band | short: 15 min, medium: 15 min, long: 60 min |
+| 3 Send plan | Simulator-truth best lag by band | short: 15 min, medium: 15 min, long: 60 min |
+| 3 Send plan | Lag(s) in this window | 15 min, 60 min |
+| 3 Send plan | Model-predicted conversion by lag (dominant band) | 15m 14.9%, 60m 11.1%, 240m 3.3%, 1440m 2.3% |
+| 4 Frequentist | Open rate C -> T | 16.56% -> 48.04% (z-test p 1.1e-71) |
+| 4 Frequentist | CTOR (clicks / opens) C -> T, delta method | 11.49% -> 30.02%; difference +18.53 pts, 95% CI +13.06 to +24.01 (p 3.3e-11) |
+| 4 Frequentist | Conversion rate C -> T | 2.06% -> 15.06% (7.32x, p 1.9e-41) |
+| 4 Frequentist | Unsubscribe rate C -> T | 1.080% -> 0.106% (p 0.005) |
+| 4 Frequentist | Revenue per email C -> T (Welch) | $13.54 -> $82.30; difference $68.75, 95% CI $53.00 to $84.51 (p 1.2e-17) |
+| 4 Frequentist | Revenue per email difference, bootstrap percentile CI (1,000 resamples) | $52.86 to $84.32 |
+| 5 Variance reduction | Cell effect on RPE, raw -> CUPED | $68.75 -> $66.81 |
+| 5 Variance reduction | Cell SE, raw -> CUPED | $6.559 -> $6.345 |
+| 5 Variance reduction | Cell CI width shrink | 3.3% |
+| 5 Variance reduction | corr(pre-campaign RPE, RPE) in the cell | 0.252 |
+| 5 Variance reduction | Booking-Recovery Trigger stream variance reduction: CUPED / CUPAC / both | 7.3% / 7.5% / 8.1% |
+| 6 Sequential | RPE difference: mSPRT / O'Brien-Fleming / naive-peek stop | day 6 / day 6 / day 6 |
+| 6 Sequential | Day-21 always-valid p | 2.7e-13 |
+| 6 Sequential | Day-21 z | 8.55 |
+| 6 Sequential | A/A Type-I error at the last look: naive / mSPRT / O'Brien-Fleming | 18.6% / 1.9% / 6.1% (nominal 5%) |
+| 7 Multiplicity | Cells of the stream (send slots, lags pooled) | 28 (day x daypart send slots) |
+| 7 Multiplicity | Open-rate cells rejected: raw / Bonferroni / Holm / BH | 28 / 28 / 28 / 28 of 28 |
+| 7 Multiplicity | Smallest BH-adjusted p in the window | 7.5e-43 |
+| 7 Multiplicity | Mean observed open-rate lift of these cells | +14.3 pts (simulator truth +14.2) |
+| 7 Multiplicity | All 84 cells, discoveries: none / Bonferroni / Holm / BH | 58 / 49 / 52 / 55 (BH false-discovery proportion 0.00) |
+| 7 Multiplicity | Permutation null, false rejections per 84 tests: raw / BH | 4.2 / 0.07 |
+| 8 Bayesian | P(window beats batch): open / conversion / unsubscribe lower | 1.0000 / 1.0000 / 0.9987 |
+| 8 Bayesian | P(RPE better), hurdle-LogNormal posterior | 1.0000 |
+| 8 Bayesian | RPE posterior median, batch -> window | $13.52 -> $83.32 |
+| 8 Bayesian | RPE multiple: posterior median and 95% credible interval | 6.16x [4.12x, 9.31x] |
+| 8 Bayesian | Bookings behind the posterior (batch / window) | 40 / 142 |
+| 9 Hierarchical | Day-of-week curve | flat: the trigger's timing effect is the lag, not the weekday (max P(best day) 0.22) |
+| 9 Hierarchical | Posterior mean open rate by day | Mon 30.9%, Tue 31.1%, Wed 31.1%, Thu 31.0%, Fri 30.8%, Sat 31.0%, Sun 31.0% |
+| 9 Hierarchical | All cells, RMSE vs realised rate (pts): no pooling / hierarchical / pool within stream | 1.15 / 1.36 / 4.26 |
+| 10 Bandit value | Expected RPE of these guests: Thursday batch / this window / per-guest oracle (audit) | $12.01 / $82.94 / $97.89 |
+| 10 Bandit value | Value capture of the oracle: batch -> window | 12% -> 85% |
+| 10 Bandit value | Booking-Recovery Trigger holdout value: Thursday / best learner / best fixed window / oracle | $4.01 / $47.15 / $47.88 / $52.15 |
+| 10 Bandit value | Learner captures of the oracle-vs-Thursday gap (all streams, 60k emails) | 80% (the fixed best window: 85%) |
+| 11 Survival | Abandoners recovered within 1 h / 4 h / 24 h / 72 h, batch | 0.0% / 0.0% / 0.4% / 0.7% |
+| 11 Survival | Abandoners recovered within 1 h / 4 h / 24 h / 72 h, window | 0.5% / 4.6% / 14.4% / 15.1% |
+| 11 Survival | Median abandonment-to-send gap: batch / window | 85.3 h / 0.25 h |
+| 11 Survival | Pooled <= 1 h trigger conversion vs batch (stream) | 8.11% vs 1.60% (5.1x); effect half-life about 2.6 h |
+| 12 Causal uplift | Serving model: mean uplift on RPE / unsubscribe uplift | $33.94 / -0.19 pts |
+| 12 Causal uplift | Serving model: net value per email, share told to send | $20.52, 100% 'STO_send' |
+| 12 Causal uplift | Effect of the RANDOMISED STO policy (model estimate vs simulator truth) | $33.94 vs $37.17 |
+| 12 Causal uplift | Effect of THIS window: observed difference / simulator truth | $68.75 / $70.94 |
+| 12 Causal uplift | Booking-Recovery Trigger best CATE model by Qini / within-stream Spearman vs truth | x_xgb / 0.82 |
+| 12 Causal uplift | Note | the CATE model estimates the average effect of the randomised policy over all slots; whether THIS window is a good one is Stages 3-10's job |
+| 13 Decision | Revenue per email, batch -> window | $13.54 -> $82.30 (+508%) |
+| 13 Decision | Incremental revenue per 1,000 emails | $68,754 |
+| 13 Decision | Incremental bookings per 1,000 emails | +130.0 |
+| 13 Decision | Unsubscribes per 1,000: batch -> window | 10.8 -> 1.1 (-9.7); one-sided p(rise) = 1.00 |
+| 13 Decision | Net value per 1,000 (margin 60% x dRPE - unsubscribe LTV $85 x dUnsub - send cost) | $42,076 |
+| 13 Decision | Decision | SHIP: send this window |
+
+**Booking recovery - trigger 24 hours after abandonment (the window has closed)**  
+*Booking-Recovery Trigger - window: 1440 min*
+
+```mermaid
+flowchart TB
+  subgraph row0[" "]
+    direction LR
+    n0["1 Data &amp; randomisation<br/>3,750 aligned vs 15,000 batch emails"]:::ok
+    n1["2 Horizon clusters<br/>Mid-horizon: 36%"]:::na
+    n2["3 Send plan<br/>model's lag for medium-horizon guests: 15 min"]:::bad
+    n3["4 Frequentist<br/>RPE $9.60 -&gt; $15.83 (p 0.001)"]:::ok
+    n4["5 Variance reduction<br/>CUPED CI width -2.0%"]:::ok
+    n5["6 Sequential<br/>mSPRT day 4 / OBF day 12"]:::ok
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+  end
+  subgraph row1[" "]
+    direction LR
+    n6["7 Multiplicity<br/>28 of 28 cells rejected by BH"]:::ok
+    n7["8 Bayesian<br/>P(RPE better) = 100.0%"]:::ok
+    n8["9 Hierarchical<br/>no weekday curve (trigger)"]:::na
+    n9["10 Bandit value<br/>expected RPE $8.53 -&gt; $14.95 (oracle $50.66)"]:::bad
+    n10["11 Survival<br/>recovered within 24 h: 0.2% -&gt; 0.0%"]:::bad
+    n11["12 Causal uplift<br/>uplift $23.28/email, net $14.12"]:::ok
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+  end
+  subgraph row2[" "]
+    direction LR
+    n12["13 Decision<br/>SHIP: +$3,649 net value per 1,000"]:::ok
+  end
+  row0 --> row1
+  row1 --> row2
+  style row0 fill:none,stroke:none
+  style row1 fill:none,stroke:none
+  style row2 fill:none,stroke:none
+  classDef ok fill:#c7f0d2,stroke:#2a9d5c,color:#0b3d20
+  classDef bad fill:#f8c9c9,stroke:#d1495b,color:#5a0f1b
+  classDef na fill:#e5e7eb,stroke:#6b7280,color:#1f2937
+```
+
+| Stage | Metric | Value |
+|---|---|---|
+| 1 Data & randomisation | Window | Booking-Recovery Trigger: 1440 min |
+| 1 Data & randomisation | Aligned / Thursday-batch emails | 3,750 / 15,000 |
+| 1 Data & randomisation | Stream SRM (30,000 emails, planned 50/50) | p = 1.00 |
+| 1 Data & randomisation | Share of the stream's treated emails in this window (expected 25.0% under uniform lag allocation) | 25.0% (binomial p = 1.00) |
+| 1 Data & randomisation | Standardised mean difference, historical open rate / pre-campaign RPE | 0.023 / 0.027 (randomisation check) |
+| 2 Horizon clusters | Horizon-cluster mix of the cell | Mid-horizon (29 d horizon, 473 mi) 36%, Long-horizon fly-in planner (53 d horizon, 717 mi) 30%, Mid-horizon (35 d horizon, 482 mi) 23% |
+| 2 Horizon clusters | Mean decision horizon / distance | 30 days / 521 miles |
+| 2 Horizon clusters | Timing-cluster mix (usual open day / daypart) | Sun night openers 21%, Sun morning openers 20% |
+| 2 Horizon clusters | Guest segments in the cell | High Intent Cart Abandoner 100% |
+| 2 Horizon clusters | Clustering: method / silhouette / ARI vs segment (evaluation only) | kmeans_gpu / 0.260 / 0.28 |
+| 3 Send plan | Decision-horizon bands in the cell | medium 53%, long 34%, short 13% |
+| 3 Send plan | Hazard-model recommended lag by band | short: 15 min, medium: 15 min, long: 60 min |
+| 3 Send plan | Simulator-truth best lag by band | short: 15 min, medium: 15 min, long: 60 min |
+| 3 Send plan | Lag(s) in this window | 1440 min |
+| 3 Send plan | Model-predicted conversion by lag (dominant band) | 15m 8.9%, 60m 7.6%, 240m 3.8%, 1440m 3.0% |
+| 4 Frequentist | Open rate C -> T | 17.00% -> 21.57% (z-test p 6.5e-11) |
+| 4 Frequentist | CTOR (clicks / opens) C -> T, delta method | 10.98% -> 15.20%; difference +4.22 pts, 95% CI +1.47 to +6.98 (p 0.003) |
+| 4 Frequentist | Conversion rate C -> T | 1.60% -> 2.88% (1.80x, p 2.1e-07) |
+| 4 Frequentist | Unsubscribe rate C -> T | 0.700% -> 0.800% (p 0.517) |
+| 4 Frequentist | Revenue per email C -> T (Welch) | $9.60 -> $15.83; difference $6.23, 95% CI $2.50 to $9.96 (p 0.001) |
+| 4 Frequentist | Revenue per email difference, bootstrap percentile CI (1,000 resamples) | $2.51 to $10.21 |
+| 5 Variance reduction | Cell effect on RPE, raw -> CUPED | $6.23 -> $6.81 |
+| 5 Variance reduction | Cell SE, raw -> CUPED | $1.738 -> $1.704 |
+| 5 Variance reduction | Cell CI width shrink | 2.0% |
+| 5 Variance reduction | corr(pre-campaign RPE, RPE) in the cell | 0.181 |
+| 5 Variance reduction | Booking-Recovery Trigger stream variance reduction: CUPED / CUPAC / both | 7.3% / 7.5% / 8.1% |
+| 6 Sequential | RPE difference: mSPRT / O'Brien-Fleming / naive-peek stop | day 4 / day 12 / day 2 |
+| 6 Sequential | Day-21 always-valid p | 0.023 |
+| 6 Sequential | Day-21 z | 3.27 |
+| 6 Sequential | A/A Type-I error at the last look: naive / mSPRT / O'Brien-Fleming | 18.6% / 1.9% / 6.1% (nominal 5%) |
+| 7 Multiplicity | Cells of the stream (send slots, lags pooled) | 28 (day x daypart send slots) |
+| 7 Multiplicity | Open-rate cells rejected: raw / Bonferroni / Holm / BH | 28 / 28 / 28 / 28 of 28 |
+| 7 Multiplicity | Smallest BH-adjusted p in the window | 7.5e-43 |
+| 7 Multiplicity | Mean observed open-rate lift of these cells | +14.3 pts (simulator truth +14.2) |
+| 7 Multiplicity | All 84 cells, discoveries: none / Bonferroni / Holm / BH | 58 / 49 / 52 / 55 (BH false-discovery proportion 0.00) |
+| 7 Multiplicity | Permutation null, false rejections per 84 tests: raw / BH | 4.2 / 0.07 |
+| 8 Bayesian | P(window beats batch): open / conversion / unsubscribe lower | 1.0000 / 1.0000 / 0.2365 |
+| 8 Bayesian | P(RPE better), hurdle-LogNormal posterior | 0.9999 |
+| 8 Bayesian | RPE posterior median, batch -> window | $9.64 -> $15.97 |
+| 8 Bayesian | RPE multiple: posterior median and 95% credible interval | 1.66x [1.27x, 2.16x] |
+| 8 Bayesian | Bookings behind the posterior (batch / window) | 240 / 108 |
+| 9 Hierarchical | Day-of-week curve | flat: the trigger's timing effect is the lag, not the weekday (max P(best day) 0.22) |
+| 9 Hierarchical | Posterior mean open rate by day | Mon 30.9%, Tue 31.1%, Wed 31.1%, Thu 31.0%, Fri 30.8%, Sat 31.0%, Sun 31.0% |
+| 9 Hierarchical | All cells, RMSE vs realised rate (pts): no pooling / hierarchical / pool within stream | 1.15 / 1.36 / 4.26 |
+| 10 Bandit value | Expected RPE of these guests: Thursday batch / this window / per-guest oracle (audit) | $8.53 / $14.95 / $50.66 |
+| 10 Bandit value | Value capture of the oracle: batch -> window | 17% -> 30% |
+| 10 Bandit value | Booking-Recovery Trigger holdout value: Thursday / best learner / best fixed window / oracle | $4.01 / $47.15 / $47.88 / $52.15 |
+| 10 Bandit value | Learner captures of the oracle-vs-Thursday gap (all streams, 60k emails) | 80% (the fixed best window: 85%) |
+| 11 Survival | Abandoners recovered within 1 h / 4 h / 24 h / 72 h, batch | 0.0% / 0.0% / 0.2% / 0.6% |
+| 11 Survival | Abandoners recovered within 1 h / 4 h / 24 h / 72 h, window | 0.0% / 0.0% / 0.0% / 2.9% |
+| 11 Survival | Median abandonment-to-send gap: batch / window | 86.3 h / 24.00 h |
+| 11 Survival | Pooled <= 1 h trigger conversion vs batch (stream) | 8.11% vs 1.60% (5.1x); effect half-life about 2.6 h |
+| 12 Causal uplift | Serving model: mean uplift on RPE / unsubscribe uplift | $23.28 / -0.18 pts |
+| 12 Causal uplift | Serving model: net value per email, share told to send | $14.12, 100% 'STO_send' |
+| 12 Causal uplift | Effect of the RANDOMISED STO policy (model estimate vs simulator truth) | $23.28 vs $22.77 |
+| 12 Causal uplift | Effect of THIS window: observed difference / simulator truth | $6.23 / $6.42 |
+| 12 Causal uplift | Booking-Recovery Trigger best CATE model by Qini / within-stream Spearman vs truth | x_xgb / 0.82 |
+| 12 Causal uplift | Note | the CATE model estimates the average effect of the randomised policy over all slots; whether THIS window is a good one is Stages 3-10's job |
+| 13 Decision | Revenue per email, batch -> window | $9.60 -> $15.83 (+65%) |
+| 13 Decision | Incremental revenue per 1,000 emails | $6,230 |
+| 13 Decision | Incremental bookings per 1,000 emails | +12.8 |
+| 13 Decision | Unsubscribes per 1,000: batch -> window | 7.0 -> 8.0 (+1.0); one-sided p(rise) = 0.26 |
+| 13 Decision | Net value per 1,000 (margin 60% x dRPE - unsubscribe LTV $85 x dUnsub - send cost) | $3,649 |
+| 13 Decision | Decision | SHIP: send this window; the stream's best aligned window earns $48.60 per email, so this window leaves $32.77 per email on the table |
+
+**Scenario scorecard**
+
+| Scenario | Emails (window / batch) | Open C -> T | CTOR C -> T | Conv C -> T | RPE C -> T | RPE p | P(RPE better) | mSPRT day | BH cells | Pred uplift | True window effect | Net / 1k | Decision |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Leisure Stay Offer - Wednesday window | 2,688 / 18,797 | 12.1% -> 20.6% | 9.0% -> 15.7% | 0.65% -> 1.90% | $3.60 -> $11.10 | 3.4e-05 | 1.00 | 11 | 4/4 | $2.88 | $4.17 | $4,951 | SHIP |
+| Leisure Stay Offer - a Thursday slot | 3,572 / 25,000 | 14.1% -> 14.4% | 9.8% -> 8.2% | 0.92% -> 0.84% | $5.45 -> $4.69 | 0.454 | 0.29 | none | 0/4 | $3.27 | -$0.15 | $-364 | HOLD |
+| F&B and Spa - Tuesday + Wednesday window | 3,106 / 11,060 | 16.9% -> 23.1% | 7.2% -> 12.7% | 1.32% -> 2.41% | $2.84 -> $4.48 | 0.011 | 1.00 | none | 7/8 | $0.97 | $4.10 | $1,415 | SHIP |
+| F&B and Spa - Friday window | 2,856 / 20,000 | 17.5% -> 18.0% | 7.4% -> 9.9% | 1.41% -> 1.65% | $3.15 -> $3.56 | 0.509 | 0.79 | none | 0/4 | $1.55 | $1.52 | $157 | HOLD |
+| Booking recovery - trigger within 1 hour | 943 / 1,945 | 16.6% -> 48.0% | 11.5% -> 30.0% | 2.06% -> 15.06% | $13.54 -> $82.30 | 1.2e-17 | 1.00 | 6 | 28/28 | $33.94 | $70.94 | $42,076 | SHIP |
+| Booking recovery - trigger 24 hours after abandonment (the window has closed) | 3,750 / 15,000 | 17.0% -> 21.6% | 11.0% -> 15.2% | 1.60% -> 2.88% | $9.60 -> $15.83 | 0.001 | 1.00 | 4 | 28/28 | $23.28 | $6.42 | $3,649 | SHIP |
+
+Pred uplift is the serving model's mean estimate of the *randomised-policy* effect - it cannot see which slot an email used - while 'True window effect' is the simulator's expected effect of that window (audit only). A Thursday or Friday slot is held because nothing in the data separates it from the batch; the 24-hour trigger is shipped because it still beats the batch, but it leaves most of the value of a trigger within the hour on the table.
+
+<img src="outputs/screenshots/08g_streamlit_flow_b_trigger_scorecard.png" width="900">
+<!-- FLOW_END -->
+
+## 9. Hardware acceleration
 
 Every stage module calls `log_acceleration_status` and records what it ran on. PyTorch with CUDA is the GPU array backend, XGBoost uses
 `tree_method="hist", device="cuda"`, CatBoost `task_type="GPU"` (T-learner only: about 1.5 s fixed setup per fit), LightGBM stays on CPU. **cuML and CuPy
@@ -718,7 +1839,7 @@ CUDA **ON** - NVIDIA GeForce RTX 3090 (25.8 GB); torch 2.15.0+cu132; cupy=no, cu
 Per-stage wall-clock on the run that produced this README (seconds): temporal_clusters 12.2, frequentist_tests 0.4, variance_reduction 5.1, sequential 11.1, multiple_testing 0.2, bayesian 1, bayesian_hierarchical 54.5, send_window_scorer 27, bandits 65.7, survival 11.6, meta_learners 72.4, dml_forests 24.2, deep_uplift 11.1, fatigue_policy 3.2, serving 12.5
 <!-- ACCEL_END -->
 
-## 9. Reproduce
+## 10. Reproduce
 
 ```bash
 pip install -r requirements.txt          # install the CUDA build of torch first; then: playwright install chromium
@@ -748,7 +1869,7 @@ api/, app/, scripts/, tests/    FastAPI, Streamlit, Playwright capture + README 
 outputs/                        results_summary.json, plots/ (300 DPI), screenshots/, models/
 ```
 
-## 10. What this data cannot tell you
+## 11. What this data cannot tell you
 
 * The aligned-cell figures *are* the brief's, by construction. What the simulation can show is whether the **machinery** (the tests, intervals,
   corrections, bandit, hazard and uplift models) recovers a known structure, and how much statistical evidence a campaign of this size would provide.

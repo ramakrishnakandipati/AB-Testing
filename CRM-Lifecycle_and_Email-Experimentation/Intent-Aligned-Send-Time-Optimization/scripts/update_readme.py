@@ -356,11 +356,62 @@ def _stage6(s):
     return "\n".join(out)
 
 
+@safe
+def flow_md(s):
+    """End-to-end flows rebuilt from src/flow.py, so the README and the Streamlit tab always show the same numbers."""
+    import pandas as pd
+    from src import flow as FL
+    df = pd.read_parquet(ROOT / "data" / "email_sends.parquet")
+    cell = lambda v: str(v).replace("|", "\\|")                                                     # noqa: E731
+    tbl = lambda h, rows: md_table(h, [[cell(c) for c in r] for r in rows])                          # noqa: E731
+    img = lambda f: f'<img src="outputs/screenshots/{f}" width="900">'                                # noqa: E731
+    yn = {True: "yes", False: "no", None: "n/a"}
+    gm, sm = FL.global_metrics(s), FL.stage_metrics(s)
+    out = ["### Overall experiment metrics", "",
+           tbl(["Metric", "Thursday 10:00 batch", "Aligned window", "Whole randomised arm", "Change"],
+               [[r["Metric"], r["Thursday 10:00 batch"], r["Aligned window"], r["Whole randomised arm"], r["Change"]] for r in gm]), "",
+           "### Metrics produced at each analysis stage (whole experiment)", "",
+           tbl(["Stage", FL.SN[L], FL.SN[F], FL.SN[T], "Verdict"], [[r["Stage"], r[FL.SN[L]], r[FL.SN[F]], r[FL.SN[T]], r["Verdict"]] for r in sm]), "",
+           img("08a_streamlit_flow_overview.png"), "",
+           "### Flow A: email journeys (6 real simulated emails, 2 per stream)", "",
+           "Each box carries the step and this email's value; the table gives the detail beside the population rate of the same cell (same stream, arm and send day or trigger lag). "
+           "Green = healthy / reached, red = no outcome, an unsubscribe, or a send that is not at the model's best slot, grey = not applicable. The emails are drawn at random "
+           "(fixed seed) from the emails matching each path, so the red steps are real misses, not staged ones.", ""]
+    shots_a = {1: "08b_streamlit_flow_a_leisure.png", 3: "08c_streamlit_flow_a_fnb.png", 5: "08d_streamlit_flow_a_trigger.png"}
+    for i, (lbl, row) in enumerate(FL.pick_journeys(df, s)):
+        steps = FL.journey_steps(df, row, s)
+        arm = "intent-aligned" if row.deployment_mode else "Thursday batch"
+        out += [f"**{lbl}**  ", f"*email #{int(row.guest_id)} - {arm} - {FL.SN[row.campaign_stream]} - {row.guest_segment.replace('_', ' ')}*", "",
+                FL.mermaid_chain([(f"{x['step']}\n{x['short']}", x["ok"]) for x in steps]), "",
+                tbl(["Stage", "OK", "This email", "Population rate (same cell)"], [[x["step"], yn[x["ok"]], x["detail"], x["population"]] for x in steps]), ""]
+        if i in shots_a:
+            out += [img(shots_a[i]), ""]
+    out += ["### Flow B: analysis pipeline (6 scenarios, 2 per stream)", "",
+            "A whole send window goes through thirteen analysis stages - the six pipeline stages and their sub-methods - and every box carries the headline metric its method "
+            "produced (green = supports shipping, red = does not, grey = not applicable). Window-level numbers are computed on that window and its own Thursday-batch control with the "
+            "same estimators as the benchmark; stream-level reference rows sit beside them. Each stream has an aligned window and a contrasting one.", ""]
+    traces = [FL.trace_scenario(n, c, df, s) for n, c in FL.SCENARIOS.items()]
+    shots_b = {1: "08e_streamlit_flow_b_leisure.png", 3: "08f_streamlit_flow_b_fnb.png"}
+    for i, tr in enumerate(traces):
+        out += [f"**{tr['name']}**  ", f"*{FL.SN[tr['ctx']['stream']]} - window: {tr['window']}*", "",
+                FL.mermaid_chain([(f"{x['stage']}\n{x['headline']}", x["ok"]) for x in tr["stages"]]), "",
+                tbl(["Stage", "Metric", "Value"], [[x["stage"], k, v] for x in tr["stages"] for k, v in x["metrics"].items()]), ""]
+        if i in shots_b:
+            out += [img(shots_b[i]), ""]
+    sc = [t["scorecard"] for t in traces]
+    out += ["**Scenario scorecard**", "", tbl(list(sc[0]), [list(r.values()) for r in sc]), "",
+            "Pred uplift is the serving model's mean estimate of the *randomised-policy* effect - it cannot see which slot an email used - while 'True window effect' is the simulator's "
+            "expected effect of that window (audit only). A Thursday or Friday slot is held because nothing in the data separates it from the batch; the 24-hour trigger is shipped "
+            "because it still beats the batch, but it leaves most of the value of a trigger within the hour on the table.", "",
+            img("08g_streamlit_flow_b_trigger_scorecard.png")]
+    return "\n".join(out)
+
+
 def main() -> None:
     s = json.loads((OUT / "results_summary.json").read_text(encoding="utf-8"))
     text = README.read_text(encoding="utf-8")
     for tag, fn in (("KPIS", kpis_md), ("CLAIMS", claims_md), ("CALIBRATION", calibration_md), ("ASSUMED", assumed_md), ("ACCEL", accel_md), ("STAGE1", stage1_md),
-                    ("STAGE2", stage2_md), ("STAGE3", stage3_md), ("STAGE4", stage4_md), ("STAGE5", stage5_md), ("STAGE6", stage6_md)):
+                    ("STAGE2", stage2_md), ("STAGE3", stage3_md), ("STAGE4", stage4_md), ("STAGE5", stage5_md), ("STAGE6", stage6_md), ("FLOW", flow_md)):
         text = inject(text, tag, fn(s))
     README.write_text(text, encoding="utf-8")
     print("README.md updated")

@@ -485,3 +485,129 @@ def test_api_process_never_initialises_cuda():
             "print('CUDA_INIT', torch.cuda.is_initialized())")
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=300)
     assert "CUDA_INIT False" in out.stdout, out.stderr[-800:]
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# end-to-end flow (src/flow.py)
+# ---------------------------------------------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def flow(df, R):
+    from src import flow as FL
+    journeys = [(lbl, row, FL.journey_steps(df, row, R)) for lbl, row in FL.pick_journeys(df, R)]
+    traces = [FL.trace_scenario(n, c, df, R) for n, c in FL.SCENARIOS.items()]
+    return FL, journeys, traces
+
+
+def test_flow_a_two_email_journeys_per_stream(df, R, flow):
+    FL, journeys, _ = flow
+    assert len(journeys) == 6
+    for s in D.STREAMS:
+        assert sum(r.campaign_stream == s for _, r, _ in journeys) == 2
+    for lbl, row, steps in journeys:
+        assert len(steps) == 12 and steps[0]["step"] == "Guest & campaign" and steps[-1]["step"] == "Ground truth (simulation)"
+        assert {"Opened", "Clicked", "Booked (conversion)", "Unsubscribe guardrail", "Causal uplift (Stage 6)", "Revenue (RPE)", "Send plan (Stages 1, 4)"} <= {x["step"] for x in steps}
+        assert all(x["detail"] and x["population"] and x["short"] for x in steps)
+        assert row.guest_id in set(df.guest_id)                                    # a real simulated email, not a staged one
+
+
+def test_flow_a_population_rates_come_from_the_data(df, R, flow):
+    FL, journeys, _ = flow
+    for _, row, steps in journeys:
+        cell = FL._cell_of(df, row)
+        by = {x["step"]: x for x in steps}
+        assert f"{100 * cell.opened.mean():.1f}% in this cell" in by["Opened"]["population"]
+        assert f"{100 * cell.converted.mean():.2f}% in this cell" in by["Booked (conversion)"]["population"]
+        assert f"{len(cell):,} emails in this cell" in by["Guest & campaign"]["population"]
+        # the step flags follow the email's own outcome
+        assert by["Opened"]["ok"] == bool(row.opened) and by["Booked (conversion)"]["ok"] == bool(row.converted) and by["Unsubscribe guardrail"]["ok"] == (not row.unsubscribed)
+
+
+def test_flow_a_journeys_show_the_paths_they_claim(df, R, flow):
+    _, journeys, _ = flow
+    ok = lambda steps: [x["ok"] for x in steps]                                    # noqa: E731
+    j = {i: v for i, v in enumerate(journeys)}
+    for i in (0, 2, 4):                                                            # aligned successes: treated, opened, clicked, booked, stayed, every step green
+        _, row, steps = j[i]
+        assert row.deployment_mode == 1 and row.converted == 1 and row.clicked == 1 and row.unsubscribed == 0
+        # every step is green except, honestly, a send that is not at this guest's model-best slot (a random slot of the aligned window often is not)
+        assert all(x["ok"] for x in steps if x["step"] != "Send plan (Stages 1, 4)")
+    for i in (1, 5):                                                               # Thursday-batch misses: a control email that did not book but would have under STO
+        _, row, steps = j[i]
+        assert row.deployment_mode == 0 and row.converted == 0 and row.y1_conv == 1 and steps[3]["ok"] is False
+    _, row, steps = j[3]                                                           # the fatigue example: an over-mailed guest whose unsubscribe the STO send caused
+    assert row.contacts_last_30d >= 8 and row.unsubscribed == 1 and row.y0_unsub == 0 and steps[-4]["ok"] is False
+    assert j[4][1].trigger_lag_minutes == 15 and j[5][1].hours_to_next_batch >= 48
+
+
+def test_flow_b_two_scenarios_per_stream_through_thirteen_stages(df, R, flow):
+    FL, _, traces = flow
+    assert len(traces) == 6
+    for s in D.STREAMS:
+        assert sum(t["ctx"]["stream"] == s for t in traces) == 2
+    for tr in traces:
+        assert [x["stage"] for x in tr["stages"]] == [p[0] for p in FL.PIPELINE] and len(tr["stages"]) == 13
+        assert all(x["metrics"] and x["headline"] for x in tr["stages"])
+    assert [t["stages"][-1]["headline"].split(":")[0] for t in traces] == ["SHIP", "HOLD", "SHIP", "HOLD", "SHIP", "SHIP"]
+
+
+def test_flow_b_numbers_match_the_data(df, R, flow):
+    FL, _, traces = flow
+    for tr in traces:
+        t, c = FL._cell(df, tr["ctx"])
+        assert tr["scorecard"]["Emails (window / batch)"] == f"{len(t):,} / {len(c):,}"
+        fr = [x for x in tr["stages"] if x["stage"].startswith("4 ")][0]["metrics"]
+        assert f"{100 * c.opened.mean():.2f}% -> {100 * t.opened.mean():.2f}%" in fr["Open rate C -> T"]
+        assert f"${t.revenue_usd.mean():,.2f}" in fr["Revenue per email C -> T (Welch)"] and f"${c.revenue_usd.mean():,.2f}" in fr["Revenue per email C -> T (Welch)"]
+    lw = traces[0]                                                                   # Leisure Wednesday, Destination planners: the aligned window is a clear SHIP
+    assert float(lw["scorecard"]["RPE p"]) < 0.01 and all(x["ok"] for x in lw["stages"])
+    thu = traces[1]                                                                  # a Thursday slot: indistinguishable from the batch
+    assert float([x for x in thu["stages"] if x["stage"].startswith("4 ")][0]["headline"].split("p ")[-1].rstrip(")")) > 0.05 and thu["stages"][-1]["ok"] is False
+    t_fast, t_late = traces[4], traces[5]                                            # the trigger window closes: the 24-hour trigger earns far less than the <= 1 hour one
+    rpe = lambda tr: float(tr["scorecard"]["RPE C -> T"].split("-> $")[-1].replace(",", ""))   # noqa: E731
+    assert rpe(t_fast) > 2 * rpe(t_late) and "leaves" in t_late["stages"][-1]["metrics"]["Decision"]
+
+
+def test_flow_overall_and_stage_metrics(R, flow):
+    FL, _, _ = flow
+    gm, sm = FL.global_metrics(R), FL.stage_metrics(R)
+    names = {r["Metric"] for r in gm}
+    for s in D.STREAMS:
+        assert {f"{D.STREAM_SHORT[s]}: {k}" for k in ("emails", "open rate", "CTOR (clicks / opens)", "conversion rate", "revenue per email (RPE)", "unsubscribe rate", "incremental revenue")} <= names
+    rpe = [r for r in gm if r["Metric"] == "Leisure Stay Offers: revenue per email (RPE)"][0]
+    assert rpe["Thursday 10:00 batch"] == "$5.45" and rpe["Aligned window"] == "$14.80"
+    assert len(sm) == 13 and all(r[D.STREAM_SHORT[s]] for r in sm for s in D.STREAMS) and all(r["Verdict"] for r in sm)
+
+
+def test_flow_diagrams(flow):
+    FL, journeys, traces = flow
+    nodes = [(f"{x['step']}\n{x['short']}", x["ok"]) for x in journeys[0][2]]
+    dot, mm = FL.dot_chain(nodes), FL.mermaid_chain(nodes)
+    assert dot.count("[label=") == len(nodes) == 12 and dot.startswith("digraph")
+    assert mm.startswith("```mermaid") and mm.rstrip().endswith("```") and mm.count(":::") == 12 and "<br/>" in mm
+    bad = FL.mermaid_chain([("a < b & c > d\nx", False)])
+    assert "&lt;" in bad and "&gt;" in bad and "&amp;" in bad and ":::bad" in bad
+    for tr in traces:
+        assert FL.mermaid_chain([(f"{x['stage']}\n{x['headline']}", x["ok"]) for x in tr["stages"]]).count(":::") == 13
+
+
+def test_flow_runs_on_cpu_without_cuda():
+    import subprocess
+    code = ("import sys; sys.path.insert(0, '.'); import pandas as pd, json; from src import flow as FL; df = pd.read_parquet('data/email_sends.parquet'); S = json.load(open('outputs/results_summary.json'));"
+            "n = list(FL.SCENARIOS)[0]; FL.trace_scenario(n, FL.SCENARIOS[n], df, S); lbl, r = FL.pick_journeys(df, S)[0]; FL.journey_steps(df, r, S);"
+            "import torch; print('CUDA_INIT', torch.cuda.is_initialized())")
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=600)
+    assert "CUDA_INIT False" in out.stdout, out.stderr[-800:]
+
+
+def test_readme_has_the_flow_section_and_screenshots():
+    txt = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "## 8. End-to-end flow" in txt and "### Flow A: email journeys" in txt and "### Flow B: analysis pipeline" in txt
+    assert txt.count("```mermaid") == 2 + 12                                         # the two architecture diagrams + 6 journeys + 6 scenarios
+    assert "Overall experiment metrics" in txt and "Metrics produced at each analysis stage" in txt and "Scenario scorecard" in txt
+    from src import flow as FL
+    shots = ["08a_streamlit_flow_overview", "08b_streamlit_flow_a_leisure", "08c_streamlit_flow_a_fnb", "08d_streamlit_flow_a_trigger", "08e_streamlit_flow_b_leisure",
+             "08f_streamlit_flow_b_fnb", "08g_streamlit_flow_b_trigger_scorecard"]
+    for sname in shots:
+        assert f"outputs/screenshots/{sname}.png" in txt and (ROOT / "outputs" / "screenshots" / f"{sname}.png").exists(), sname
+    for n in FL.SCENARIOS:
+        assert n in txt

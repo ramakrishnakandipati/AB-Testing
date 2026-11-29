@@ -3,7 +3,7 @@
     streamlit run app/streamlit_app.py
 
 Tabs: 1 Executive Readout | 2 STO Scheduler Simulator | 3 Temporal Explorer | 4 Statistics Deep-Dive | 5 Bandits & Survival |
-6 Causal ML & Fatigue Policy.  All numbers come from outputs/results_summary.json (run `python run_all.py` first); the simulator calls the
+6 Causal ML & Fatigue Policy | 7 End-to-End Flow.  All numbers come from outputs/results_summary.json (run `python run_all.py` first); the simulator calls the
 same functions as the FastAPI endpoints.  Everything shown is a SIMULATION calibrated to the stated benchmark figures.
 """
 from __future__ import annotations
@@ -81,7 +81,7 @@ st.title("HMA Resort - Intent-Aligned Send Time Optimization & Behavioural Trigg
 st.caption("Intent-aligned send windows and event-driven recovery triggers replace the uniform Thursday-10:00 batch. "
            "SIMULATED data calibrated to the stated benchmark figures - not real HMA Resort data.")
 tabs = st.tabs(["1 Executive Readout", "2 STO Scheduler Simulator", "3 Temporal Explorer", "4 Statistics Deep-Dive", "5 Bandits & Survival",
-                "6 Causal ML & Fatigue Policy"])
+                "6 Causal ML & Fatigue Policy", "7 End-to-End Flow"])
 
 # ---------------------------------------------------------------------------------------------------------------
 # 1 executive
@@ -455,3 +455,86 @@ with tabs[5]:
             except Exception as e:                                                   # noqa: BLE001
                 prows.append({"preset": name, "action": f"unavailable: {e}"})
         table(prows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 7 end-to-end flow
+# ---------------------------------------------------------------------------------------------------------------
+def wrap(txt: str, w: int = 24, lines: int = 3) -> str:
+    import textwrap
+    return "\n".join(textwrap.wrap(str(txt).replace('"', "'"), w)[:lines])
+
+
+@st.cache_data(show_spinner=False)
+def load_sends() -> pd.DataFrame:
+    return pd.read_parquet(ROOT / "data" / "email_sends.parquet")
+
+
+@st.cache_data(show_spinner="Tracing the six scenarios through all thirteen analysis stages ...")
+def run_scenarios() -> list[dict]:
+    from src.flow import SCENARIOS, trace_scenario
+    df = load_sends()
+    return [trace_scenario(n, c, df, R) for n, c in SCENARIOS.items()]
+
+
+@st.cache_data(show_spinner="Tracing six emails through the programme ...")
+def run_journeys() -> list[tuple[str, dict, list[dict]]]:
+    from src import flow as FL
+    df = load_sends()
+    return [(lbl, row.to_dict(), FL.journey_steps(df, row, R)) for lbl, row in FL.pick_journeys(df, R)]
+
+
+with tabs[6]:
+    from src import flow as FL
+    if not (ROOT / "data" / "email_sends.parquet").exists():
+        st.error("data/email_sends.parquet not found. Run `python data/synthetic_generator.py` (or `python run_all.py`) first.")
+        st.stop()
+    st.header("End-to-end flow")
+    st.markdown("Two flows, each with two worked examples for every email stream (six in all). **Flow A** follows individual emails through the programme, stage by "
+                "stage, beside the population rate of the same cell. **Flow B** pushes a whole send window through thirteen analysis stages with the metrics each "
+                "stage's own method produces, ending in a ship / hold decision. Green = healthy / supports shipping, red = a miss (no outcome, an unsubscribe, a "
+                "misaligned send, no significant lift), grey = not applicable.")
+    st.subheader("Overall experiment metrics")
+    arms = R["arms"]
+    oc = st.columns(5)
+    for col, s, ttl in zip(oc[:3], D.STREAMS, ("Leisure RPE (Wednesday)", "F&B RPE (Tue + Wed)", "Trigger RPE (<= 1 h)")):
+        c_, p_ = arms[s]["control"], arms[s]["peak"]
+        col.metric(ttl, f"${p_['rpe_usd']:.2f}", f"x{p_['rpe_usd'] / c_['rpe_usd']:.2f} vs batch ${c_['rpe_usd']:.2f}", delta_color="off", delta_arrow="off")
+    pu = R["pooled_unsub"]
+    oc[3].metric("Unsubscribes, aligned cells", f"-{100 * pu['reduction']:.0f}%", f"{pct(pu['control_rate'], 2)} -> {pct(pu['peak_rate'], 2)}", delta_color="off", delta_arrow="off")
+    tot = sum(v["total_incremental_revenue_usd"] for v in R["incremental_value"].values())
+    oc[4].metric("Incremental revenue", f"${tot / 1e6:.2f}M", "aligned windows vs the batch", delta_color="off", delta_arrow="off")
+    st.table(pd.DataFrame(FL.global_metrics(R)).set_index("Metric"))
+    st.markdown("**Metrics produced at each analysis stage (whole experiment)**")
+    st.table(pd.DataFrame(FL.stage_metrics(R)).set_index("Stage"))
+
+    st.subheader("Flow A - email journeys (6 real simulated emails, 2 per stream)")
+    st.caption("Each box shows the step and this email's value; the table gives the detail beside the population rate of the same cell (same stream, arm and send day / trigger lag). "
+               "Red nodes are real misses: a batch email that does not book, an unsubscribe, or a send that is not at the model's best slot.")
+    for lbl, row, steps in run_journeys():
+        nodes = [(sp["step"] + "\n" + wrap(sp["short"], 22, 2), sp["ok"]) for sp in steps]
+        with st.container(border=True):
+            st.markdown(f"**{lbl}**  \nemail #{int(row['guest_id'])} - {'intent-aligned' if row['deployment_mode'] else 'Thursday batch'} - "
+                        f"{SHORT[row['campaign_stream']]} - {row['guest_segment'].replace('_', ' ')}")
+            st.graphviz_chart(FL.dot_chain(nodes), width="stretch")
+            st.table(pd.DataFrame([{"Stage": sp["step"], "Reached / OK": {True: "yes", False: "no", None: "n/a"}[sp["ok"]], "This email": sp["detail"],
+                                    "Population rate (same cell)": sp["population"]} for sp in steps]).set_index("Stage"))
+
+    st.subheader("Flow B - analysis pipeline (6 scenarios, 2 per stream)")
+    st.caption("Stage boxes show each stage's headline metric (green = supports shipping, red = does not, grey = not applicable). Window-level numbers come from the same "
+               "estimators as the benchmark, computed on this window and its own Thursday-batch control; stream-level reference rows are quoted beside them.")
+    traces = run_scenarios()
+    for tr in traces:
+        nodes = [(s_["stage"] + "\n" + wrap(s_["headline"], 26, 3), s_["ok"]) for s_ in tr["stages"]]
+        with st.container(border=True):
+            st.markdown(f"**{tr['name']}**  \n{SHORT[tr['ctx']['stream']]} - window: {tr['window']}")
+            st.graphviz_chart(FL.dot_chain(nodes), width="stretch")
+            st.table(pd.DataFrame([{"Stage": s_["stage"], "Metric": k, "Value": v} for s_ in tr["stages"] for k, v in s_["metrics"].items()]).set_index("Stage"))
+    st.markdown("**Scenario scorecard**")
+    st.table(pd.DataFrame([t_["scorecard"] for t_ in traces]).set_index("Scenario"))
+    st.caption("Pred uplift is the serving model's mean estimate of the randomised-policy effect (it cannot see which slot an email used); 'True window effect' is the simulator's "
+               "expected effect of this window (audit only). A Thursday or Friday slot is held because nothing in the data separates it from the batch; the 24-hour trigger is "
+               "shipped - it still beats the batch - but it leaves most of the value of a trigger within the hour on the table.")
+    with st.expander("Pipeline run timings"):
+        tm = R["timings_s"]
+        table(pd.DataFrame({"stage": list(tm), "seconds": list(tm.values())}))

@@ -1,5 +1,4 @@
-"""Capture the live FastAPI Swagger UI (executed calls) and every Streamlit tab with headless Chromium
-.
+"""Capture the live FastAPI Swagger UI (executed calls) and every Streamlit tab with headless Chromium.
 
     python scripts/capture_screenshots.py      (needs a finished benchmark; `playwright install chromium`)
 
@@ -85,6 +84,46 @@ def open_tab(pg, name: str) -> None:
     settle(pg)
 
 
+FLOW_TAB = "7 End-to-End Flow"
+FLOW_SHOTS = ["08a_streamlit_flow_overview.png", "08b_streamlit_flow_a_leisure.png", "08c_streamlit_flow_a_fnb.png", "08d_streamlit_flow_a_trigger.png",
+              "08e_streamlit_flow_b_leisure.png", "08f_streamlit_flow_b_fnb.png", "08g_streamlit_flow_b_trigger_scorecard.png"]
+
+
+def streamlit_flow(pg) -> None:
+    """Open the End-to-End Flow tab once and capture seven clipped regions: the overview, then Flow A (journeys) and Flow B (scenarios) per stream.
+    The 12 flow containers are found by walking up from each Graphviz chart to the first ancestor with a solid border (Streamlit 1.67 has no
+    stVerticalBlockBorderWrapper); regions are clips of the full page, so no single image exceeds Chromium's size limits."""
+    pg.set_viewport_size({"width": 1440, "height": 30000})          # Streamlit scrolls an inner container: a tall viewport makes page coordinates simple
+    pg.get_by_role("tab", name=FLOW_TAB).click()
+    pg.wait_for_selector("text=Scenario scorecard", timeout=240000)
+    pg.wait_for_function("() => document.querySelectorAll('[data-testid=stGraphVizChart] svg').length >= 12", timeout=240000)
+    settle(pg, 8)                                    # Graphviz diagrams render client-side
+    need = pg.evaluate("document.querySelector('[data-testid=stMain]').scrollHeight")
+    if need > 29000:                                 # the tab is taller than the viewport: grow it so nothing scrolls
+        pg.set_viewport_size({"width": 1440, "height": int(need) + 600})
+        settle(pg, 5)
+    top = lambda loc: loc.first.bounding_box()["y"]                                                # noqa: E731
+    y_head = top(pg.get_by_role("heading", name="End-to-end flow"))
+    y_a = top(pg.get_by_role("heading", name="Flow A"))
+    y_b = top(pg.get_by_role("heading", name="Flow B"))
+    y_end = top(pg.get_by_text("Pipeline run timings"))
+    print("flow tab height:", need, flush=True)
+    bb = pg.evaluate("""() => Array.from(document.querySelectorAll('[data-testid=stGraphVizChart]')).map(g => {
+        for (let e = g.parentElement; e && e !== document.body; e = e.parentElement) {
+            const cs = getComputedStyle(e);
+            if (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle === 'solid') { const r = e.getBoundingClientRect(); return {y: r.top + window.scrollY, height: r.height}; }
+        }
+        return null; })""")
+    assert len(bb) == 12 and all(bb), f"expected 12 bordered flow containers, found {bb}"
+    j, s = bb[:6], bb[6:]
+    end = lambda c: c["y"] + c["height"] + 12                                                        # noqa: E731
+    regions = [(y_head - 20, y_a - 12), (y_a - 12, end(j[1])), (j[2]["y"] - 12, end(j[3])), (j[4]["y"] - 12, end(j[5])),
+               (y_b - 12, end(s[1])), (s[2]["y"] - 12, end(s[3])), (s[4]["y"] - 12, y_end - 6)]
+    for name, (y0, y1) in zip(FLOW_SHOTS, regions):
+        pg.screenshot(path=OUT / name, full_page=True, clip={"x": 0, "y": max(0, y0), "width": 1440, "height": max(40, y1 - y0)})
+        print("captured", name, int(y1 - y0), "px", flush=True)
+
+
 def trim(f: Path) -> None:
     from PIL import Image, ImageChops
     im = Image.open(f).convert("RGB")
@@ -121,6 +160,7 @@ def main() -> None:
                                                             "06_streamlit_bandits_survival.png", "07_streamlit_causal_ml_fatigue_policy.png"])):
                 open_tab(pg, tab)
                 pg.screenshot(path=OUT / fname, full_page=True)
+            streamlit_flow(pg)
             b.close()
         for f in OUT.glob("0[2-9]*_*.png"):
             trim(f)
