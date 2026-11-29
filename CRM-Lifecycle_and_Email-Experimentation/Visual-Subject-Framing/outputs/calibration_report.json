@@ -1,0 +1,129 @@
+{
+  "n": 100000,
+  "per_cell_n": {
+    "0": 25000,
+    "1": 25000,
+    "2": 25000,
+    "3": 25000
+  },
+  "intercepts": {
+    "0": {
+      "open": -1.939045276554281,
+      "click_given_open": -2.8478586378524677,
+      "book_given_click": -1.158833888239104,
+      "unsub": -5.814851662712501,
+      "log_median_click_hours": 1.3547121058533411
+    },
+    "1": {
+      "open": -1.4971138303918508,
+      "click_given_open": -2.8386133939429623,
+      "book_given_click": -1.3182470490729294,
+      "unsub": -5.826046359211774,
+      "log_median_click_hours": 1.1958457495055363
+    },
+    "2": {
+      "open": -1.9121804048847044,
+      "click_given_open": -2.5421391604461276,
+      "book_given_click": -1.4620275446558886,
+      "unsub": -6.015581452626029,
+      "log_median_click_hours": 0.9747957636251539
+    },
+    "3": {
+      "open": -1.5026527857207521,
+      "click_given_open": -2.2048956548948326,
+      "book_given_click": -1.2536656830516255,
+      "unsub": -5.963971040997423,
+      "log_median_click_hours": 0.595911305687976
+    }
+  },
+  "cells": {
+    "0": {
+      "achieved": {
+        "n": 25000,
+        "open_rate": 0.184,
+        "ctr": 0.0162,
+        "ctor": 0.08804347826086957,
+        "booking_cvr": 0.0052,
+        "rpe_usd": 3.4,
+        "unsub_rate": 0.003,
+        "share_click_2h": 0.34074074074074073
+      },
+      "target": {
+        "open_rate": 0.184,
+        "ctr": 0.0162,
+        "ctor": 0.088,
+        "booking_cvr": 0.0052,
+        "rpe_usd": 3.4,
+        "unsub_rate": 0.003,
+        "share_click_2h": 0.34
+      },
+      "derived_assumption": false
+    },
+    "1": {
+      "achieved": {
+        "n": 25000,
+        "open_rate": 0.259,
+        "ctr": 0.0248,
+        "ctor": 0.09575289575289575,
+        "booking_cvr": 0.0084,
+        "rpe_usd": 5.5,
+        "unsub_rate": 0.0026,
+        "share_click_2h": 0.4096774193548387
+      },
+      "target": {
+        "open_rate": 0.259,
+        "ctr": 0.0248,
+        "ctor": 0.0958,
+        "booking_cvr": 0.0084,
+        "rpe_usd": 5.5,
+        "unsub_rate": 0.0026,
+        "share_click_2h": 0.41
+      },
+      "derived_assumption": false
+    },
+    "2": {
+      "achieved": {
+        "n": 25000,
+        "open_rate": 0.184,
+        "ctr": 0.023,
+        "ctor": 0.125,
+        "booking_cvr": 0.00752,
+        "rpe_usd": 5.0,
+        "unsub_rate": 0.00272,
+        "share_click_2h": 0.4591304347826087
+      },
+      "target": {
+        "open_rate": 0.184,
+        "ctr": 0.023,
+        "ctor": 0.125,
+        "booking_cvr": 0.0075,
+        "rpe_usd": 5.0,
+        "unsub_rate": 0.0027,
+        "share_click_2h": 0.46
+      },
+      "derived_assumption": true
+    },
+    "3": {
+      "achieved": {
+        "n": 25000,
+        "open_rate": 0.259,
+        "ctr": 0.044,
+        "ctor": 0.16988416988416988,
+        "booking_cvr": 0.015,
+        "rpe_usd": 10.0,
+        "unsub_rate": 0.0024,
+        "share_click_2h": 0.58
+      },
+      "target": {
+        "open_rate": 0.259,
+        "ctr": 0.044,
+        "ctor": 0.17,
+        "booking_cvr": 0.015,
+        "rpe_usd": 10.0,
+        "unsub_rate": 0.0024,
+        "share_click_2h": 0.58
+      },
+      "derived_assumption": true
+    }
+  }
+}

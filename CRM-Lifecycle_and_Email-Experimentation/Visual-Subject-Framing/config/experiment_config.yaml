@@ -1,0 +1,75 @@
+# Visual Subject Framing & Descriptive Copy experiment - The Papandayan (Bandung) and Hotel Woodstock.
+# All data is SIMULATED and calibrated to these targets. Cells 0 and 1 are the user's quoted figures; Cells 2 and 3 were NOT given
+# and are DERIVED ASSUMPTIONS (logit-additive with a positive interaction, CTR = open x CTOR).  Flagged in README.
+
+seed: 20261129
+
+gpu:
+  use_gpu: true
+  lightgbm_device: cpu          # CPU LightGBM is faster than GPU for this data size
+  xgboost_device: cuda
+
+experiment:
+  name: Visual Subject Framing & Descriptive Copy
+  n_total: 100000
+  allocation: balanced_25pct    # 4 cells x 25,000
+  property_n: {The_Papandayan: 55000, Hotel_Woodstock: 45000}
+  campaign_share_pre_arrival: 0.45
+  srm_alpha: 0.001
+  alpha: 0.05
+  fdr_q: 0.05
+
+properties:
+  The_Papandayan: {label: "The Papandayan (5-star urban luxury, Bandung)", room_effect_offset: -0.06, mobile_share: 0.55}
+  Hotel_Woodstock: {label: "Hotel Woodstock (boutique design & nature retreat)", room_effect_offset: 0.09, mobile_share: 0.62}
+
+campaigns: [Pre_Arrival_Upgrade, Promotional_Stay_Offer]
+segments: [Business_Executive, Couple_Weekend_Getaway, Family_Vacationer, Solo_Design_Traveler, Repeat_Loyalty_Guest]
+segment_mix:
+  The_Papandayan:  {Business_Executive: 0.30, Couple_Weekend_Getaway: 0.20, Family_Vacationer: 0.18, Solo_Design_Traveler: 0.10, Repeat_Loyalty_Guest: 0.22}
+  Hotel_Woodstock: {Business_Executive: 0.08, Couple_Weekend_Getaway: 0.32, Family_Vacationer: 0.15, Solo_Design_Traveler: 0.30, Repeat_Loyalty_Guest: 0.15}
+devices: {Mobile_Mail_App: 0.58, Desktop_Webmail: 0.28, Tablet: 0.14}
+room_tiers: {Classic: 0.35, Deluxe: 0.35, Executive: 0.18, Suite: 0.12}
+
+cells:
+  0: {name: "Lifestyle + Vague (Control)",       visual: Lifestyle,  copy: Vague}
+  1: {name: "Lifestyle + Descriptive (Copy only)", visual: Lifestyle, copy: Descriptive}
+  2: {name: "Room Hero + Vague (Visual only)",    visual: Room_Hero,  copy: Vague}
+  3: {name: "Room Hero + Descriptive (Full)",     visual: Room_Hero,  copy: Descriptive}
+
+subject_lines:
+  Vague: "Something Special Awaits Your Upcoming Trip..."
+  Descriptive: "Upgrade to an Ambassador Suite with Private Balcony & Breakfast — 20% Off"
+
+# per-cell calibration targets, exact to the integer count on the realised sample
+targets:
+  open_rate:       {0: 0.184, 1: 0.259, 2: 0.184, 3: 0.259}     # copy-driven (given)
+  ctr:             {0: 0.0162, 1: 0.0248, 2: 0.0230, 3: 0.0440}  # 0,1 given; 2,3 derived = open x CTOR
+  ctor:            {0: 0.0880, 1: 0.0958, 2: 0.1250, 3: 0.1700}  # 0,1 given; 2,3 derived assumptions
+  booking_cvr:     {0: 0.0052, 1: 0.0084, 2: 0.0075, 3: 0.0150}  # per send. 0,1 given; 2,3 derived
+  rpe_usd:         {0: 3.40,   1: 5.50,   2: 5.00,   3: 10.00}   # 0,1 given; 2,3 derived
+  unsub_rate:      {0: 0.0030, 1: 0.0026, 2: 0.0027, 3: 0.0024}  # guardrail (assumed)
+  share_click_2h:  {0: 0.34,   1: 0.41,   2: 0.46,   3: 0.58}    # of clickers, within 2h of send (assumed)
+derived_cells: [2, 3]
+open_lift_rel: 0.408          # 25.9 / 18.4 - 1
+
+multimodal:
+  room_hero:    {visual_room_area_ratio: 0.85, human_face_count: [0, 0], subject_line_specificity_score: 0.92, value_proposition_clarity: 0.90}
+  lifestyle:    {visual_room_area_ratio: 0.25, human_face_count: [2, 4], subject_line_specificity_score: 0.18, value_proposition_clarity: 0.15}
+  # (copy attributes follow the COPY factor, not the visual factor; see data/synthetic_generator.py)
+
+# ground-truth heterogeneity used by the generator (centred multipliers, so cell means stay calibrated)
+heterogeneity:
+  room_effect_by_device:  {Mobile_Mail_App: 1.40, Tablet: 1.00, Desktop_Webmail: 0.55}
+  room_effect_by_segment: {Business_Executive: 1.20, Couple_Weekend_Getaway: 1.10, Family_Vacationer: 0.35, Solo_Design_Traveler: 1.55, Repeat_Loyalty_Guest: 0.80}
+  copy_effect_by_segment: {Business_Executive: 1.30, Couple_Weekend_Getaway: 0.95, Family_Vacationer: 0.85, Solo_Design_Traveler: 0.90, Repeat_Loyalty_Guest: 1.10}
+  beta_room_ctor: 0.55
+  beta_room_book: 0.20
+  beta_copy_open: 0.30
+click_time:
+  sigma: 1.10                  # lognormal hours-to-click, truncated at horizon_hours
+  horizon_hours: 72
+
+guardrails:
+  unsub_max_increase_rel: 0.10
+  fatigue_contacts_30d: 8
