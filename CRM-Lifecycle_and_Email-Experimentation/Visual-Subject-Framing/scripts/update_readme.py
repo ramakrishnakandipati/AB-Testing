@@ -12,8 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src import domain as D  # noqa: E402
+from src import flow as FL  # noqa: E402
 
 README = ROOT / "README.md"
+NL, FENCE = chr(10), "`" * 3
 R = json.loads((ROOT / "outputs" / "results_summary.json").read_text(encoding="utf-8"))
 SHOT = ROOT / "outputs" / "screenshots"
 
@@ -95,6 +97,49 @@ def sec_causal() -> str:
             + "\n".join("- " + c for c in R["stage6_meta_learners"].get("caveats", []) + R["stage6_dml"].get("caveats", []) + p.get("caveats", [])))
 
 
+def _esc(x) -> str:
+    return str(x).replace("|", "&#124;")
+
+
+def _steps_md(steps: list[dict]) -> str:
+    rows = ["| Step | Result | Metrics |", "|---|---|---|"]
+    for st in steps:
+        mark = {True: "OK", False: "STOP", None: "info"}[st["ok"]]
+        met = "<br>".join(f"**{k}**: {_esc(v)}" for k, v in st["metrics"].items())
+        rows.append(f"| {st['stage']} | [{mark}] {_esc(st['headline'])} | {met} |")
+    return NL.join(rows)
+
+
+def _mm(nodes) -> str:
+    return FENCE + "mermaid" + NL + FL.mermaid_chain([(s["stage"].split(" ", 1)[1], s["ok"]) for s in nodes]) + NL + FENCE
+
+
+def sec_flow() -> str:
+    df, S = FL._df(), R
+    out = ["Two flows, **two examples for each of the four property x campaign combinations** (8 per flow), all on SIMULATED data. In the chains green = the "
+           "step succeeded / passed its gate, orange = drop-off or failed gate, grey = informational. Built from `src/flow.py`, the same module the "
+           "dashboard tab *7 End-to-End Flow* uses.",
+           "### Overall experiment metrics", table(["Area", "Metric", "Value", "Note"], [[g["group"], g["metric"], _esc(g["value"]), _esc(g["note"])] for g in FL.global_metrics(S)]),
+           "### Metrics at each pipeline stage", table(["Stage", "Metric", "Value"], [[g["stage"], g["metric"], _esc(g["value"])] for g in FL.stage_metrics(S)]),
+           "### Flow A - email journeys (one real send each)",
+           "Each journey traces one send: profile, randomised cell, creative encoder, router, open, click and click speed, booking, revenue, unsubscribe guardrail, "
+           "causal uplift, the ground-truth counterfactual of all four cells, and the outcome - each next to the population rate of its cell. "
+           "Caveat: the booking value is scaled per cell so each cell hits its RPE target to the cent, so the same booking is worth a different amount under "
+           "different cells in the counterfactual table (the 'revenue left on the table' figure partly reflects that calibration, not just the creative)."]
+    for i, (lab, row) in enumerate(FL.pick_journeys(df), 1):
+        steps = FL.journey_steps(df, row, S)
+        out += [f"#### A{i}. {lab}", _mm(steps), _steps_md(steps)]
+    out += ["### Flow B - analysis pipeline (one scenario each, 12 stages)",
+            "Each scenario is a cell contrast inside a property x campaign slice (sometimes a segment or device), pushed through the 12 analysis stages and ending in "
+            "SHIP / HOLD. SHIP needs the CTR gain to survive BH, a positive RPE gain, and no significant unsubscribe breach (>10% worse and Fisher p < 0.05). "
+            "Small slices (Family Vacationers, desktop) are expected to HOLD."]
+    sc = FL.all_scenarios()
+    out.append(table(["Scenario", "Treated / control sends", "Decision"], [[s["name"], f"{s['n_t']:,} / {s['n_c']:,}", "SHIP" if s["ship"] else "HOLD - " + s["stages"][-1]["headline"].split(": ", 1)[-1]] for s in sc]))
+    for i, s in enumerate(sc, 1):
+        out += [f"#### B{i}. {s['name']} - {'SHIP' if s['ship'] else 'HOLD'}", _mm(s["stages"]), _steps_md(s["stages"])]
+    return (NL + NL).join(out)
+
+
 def sec_shots() -> str:
     out = []
     for f in sorted(SHOT.glob("*.png")):
@@ -107,7 +152,7 @@ def sec_timing() -> str:
     return table(["Stage", "Seconds"], [[k, v] for k, v in t.items()])
 
 
-SECTIONS = {"CELLS": sec_cells, "PROPERTY": sec_property, "STATS": sec_stats, "BAYES": sec_bayes, "BANDIT": sec_bandit_surv, "CAUSAL": sec_causal,
+SECTIONS = {"CELLS": sec_cells, "PROPERTY": sec_property, "STATS": sec_stats, "BAYES": sec_bayes, "BANDIT": sec_bandit_surv, "CAUSAL": sec_causal, "FLOW": sec_flow,
             "SHOTS": sec_shots, "TIMING": sec_timing}
 
 TEMPLATE = """# Visual Subject Framing & Descriptive Copy Experiment - The Papandayan and Hotel Woodstock
@@ -161,12 +206,17 @@ flowchart LR
 <!-- CAUSAL_START -->
 <!-- CAUSAL_END -->
 
-## 7. Live API and dashboard screenshots
+## 7. End-to-end flow (two examples per property x campaign)
+
+<!-- FLOW_START -->
+<!-- FLOW_END -->
+
+## 8. Live API and dashboard screenshots
 
 <!-- SHOTS_START -->
 <!-- SHOTS_END -->
 
-## 8. Run time
+## 9. Run time
 
 <!-- TIMING_START -->
 <!-- TIMING_END -->
@@ -194,6 +244,11 @@ def inject(text: str, key: str, body: str) -> str:
 
 def main() -> None:
     text = README.read_text(encoding="utf-8") if README.exists() else TEMPLATE
+    if "<!-- FLOW_START -->" not in text:
+        new = NL.join(["## 7. End-to-end flow (two examples per property x campaign)", "", "<!-- FLOW_START -->", "<!-- FLOW_END -->", "",
+                       "## 8. Live API and dashboard screenshots"])
+        text = text.replace("## 7. Live API and dashboard screenshots", new, 1)
+        text = text.replace("## 8. Run time", "## 9. Run time", 1)
     for k, fn in SECTIONS.items():
         text = inject(text, k, fn())
     README.write_text(text, encoding="utf-8")

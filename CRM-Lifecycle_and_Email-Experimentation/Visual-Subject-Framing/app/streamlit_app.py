@@ -19,13 +19,14 @@ sys.path.insert(0, str(ROOT))
 from api import main as API  # noqa: E402
 from api import schemas as S  # noqa: E402
 from src import domain as D  # noqa: E402
+from src import flow as FL  # noqa: E402
 from src.presets import GUEST_PRESETS, HEROES, SUBJECTS  # noqa: E402
 
 PLOTS = ROOT / "outputs" / "plots"
 st.set_page_config(page_title="Visual Subject Framing Experiment", layout="wide")
 
 TAB_NAMES = ["1 Executive Readout", "2 Creative Mockup Simulator", "3 Factorial & Statistics", "4 Bayesian & Hotels",
-             "5 Bandits & Click Velocity", "6 Causal ML & Policy"]
+             "5 Bandits & Click Velocity", "6 Causal ML & Policy", "7 End-to-End Flow"]
 
 
 @st.cache_data
@@ -186,3 +187,45 @@ with tabs[5]:
     for s_ in ("stage6_meta_learners", "stage6_dml", "stage6_policy"):
         for cav in R[s_].get("caveats", []):
             st.caption("- " + cav)
+
+# ------------------------------------------------------------------------------------------------------------------------------
+@st.cache_data(show_spinner="Tracing 8 email journeys and 8 scenario pipelines ...")
+def flow_data() -> dict:
+    df = FL._df()
+    S = API.load_state()["results"]
+    journeys = [{"label": lab, "steps": FL.journey_steps(df, row, S)} for lab, row in FL.pick_journeys(df)]
+    return {"journeys": journeys, "scenarios": FL.all_scenarios(), "global": FL.global_metrics(S), "stages": FL.stage_metrics(S)}
+
+
+def steps_table(steps: list[dict]) -> str:
+    rows = ["| Step | Result | Metrics |", "|---|---|---|"]
+    for s in steps:
+        mark = {True: "OK", False: "STOP", None: "info"}[s["ok"]] if s["ok"] is None or isinstance(s["ok"], bool) else str(s["ok"])
+        met = "<br>".join(f"<b>{k}</b>: {v}" for k, v in s["metrics"].items()).replace("|", "&#124;")
+        rows.append(f"| {s['stage']} | [{mark}] {s['headline'].replace('|', '&#124;')} | {met} |")
+    return "\n".join(rows)
+
+
+with tabs[6]:
+    fd = flow_data()
+    st.subheader("End-to-end flow")
+    st.caption("Two flows, two examples for each of the four property x campaign combinations (8 per flow). Green = the step succeeded or passed, orange = "
+               "drop-off or failed gate, grey = informational. SIMULATED data.")
+    with st.container(border=True, key="flow_overall"):
+        st.markdown("#### Overall experiment metrics")
+        st.dataframe(pd.DataFrame(fd["global"]), hide_index=True, height=35 * len(fd["global"]) + 40, use_container_width=True)
+    with st.container(border=True, key="flow_stages"):
+        st.markdown("#### Metrics at each pipeline stage (whole experiment)")
+        st.dataframe(pd.DataFrame(fd["stages"]), hide_index=True, height=35 * len(fd["stages"]) + 40, use_container_width=True)
+    st.markdown("### Flow A - email journeys (one real send each)")
+    for i, j in enumerate(fd["journeys"]):
+        with st.container(border=True, key=f"flow_a_{i}"):
+            st.markdown(f"#### A{i + 1}. {j['label']}")
+            st.graphviz_chart(FL.dot_chain([(s["stage"].split(" ", 1)[1], s["ok"]) for s in j["steps"]]), use_container_width=True)
+            st.markdown(steps_table(j["steps"]), unsafe_allow_html=True)
+    st.markdown("### Flow B - analysis pipeline (one scenario each, 12 stages)")
+    for i, sc in enumerate(fd["scenarios"]):
+        with st.container(border=True, key=f"flow_b_{i}"):
+            st.markdown(f"#### B{i + 1}. {sc['name']}  -  **{'SHIP' if sc['ship'] else 'HOLD'}**")
+            st.graphviz_chart(FL.dot_chain([(s["stage"].split(" ", 1)[1], s["ok"]) for s in sc["stages"]]), use_container_width=True)
+            st.markdown(steps_table(sc["stages"]), unsafe_allow_html=True)

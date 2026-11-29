@@ -200,3 +200,54 @@ def test_api_never_inits_cuda(client):
     client.post("/predict-uplift", json={"guest": _guest()})
     import torch
     assert not torch.cuda.is_initialized()
+
+
+# ---------------------------------------------------------------- end-to-end flow
+@pytest.fixture(scope="module")
+def flow(res):
+    from src import flow as FL
+    return FL, FL._df(), FL.pick_journeys(FL._df()), FL.all_scenarios()
+
+
+def test_flow_two_examples_per_combination(flow):
+    FL, df, journeys, scenarios = flow
+    assert len(journeys) == 8 and len(scenarios) == 8
+    combos = [(r.property_name, r.campaign_type) for _, r in journeys]
+    assert all(combos.count(c) == 2 for c in set(combos)) and len(set(combos)) == 4
+    sc = [(s["ctx"]["prop"], s["ctx"]["camp"]) for s in scenarios]
+    assert all(sc.count(c) == 2 for c in set(sc)) and len(set(sc)) == 4
+
+
+def test_flow_journey_steps_complete(flow, res):
+    FL, df, journeys, _ = flow
+    for _, row in journeys:
+        steps = FL.journey_steps(df, row, res)
+        assert len(steps) == 12 and all(s["metrics"] and s["headline"] for s in steps)
+        assert all(s["ok"] in (True, False, None) for s in steps)
+        assert "|" not in " ".join(s["headline"] for s in steps)
+
+
+def test_flow_scenarios_have_all_stages_and_decision(flow):
+    FL, _, _, scenarios = flow
+    for s in scenarios:
+        assert [x["stage"] for x in s["stages"]] == [p[0] for p in FL.PIPELINE]
+        assert s["stages"][-1]["metrics"]["Decision"] in ("SHIP", "HOLD") and s["n_t"] > 100 and s["n_c"] > 100
+    assert any(s["ship"] for s in scenarios) and any(not s["ship"] for s in scenarios)
+
+
+def test_flow_full_treatment_wins_and_weak_slices_hold(flow):
+    _, _, _, scenarios = flow
+    by = {s["name"]: s for s in scenarios}
+    assert by["Papandayan promotional - full treatment, all guests"]["ship"]
+    assert not by["Papandayan pre-arrival - room hero only, Family Vacationers on desktop"]["ship"]
+
+
+def test_flow_metrics_tables(res):
+    from src import flow as FL
+    g, s = FL.global_metrics(res), FL.stage_metrics(res)
+    assert len(g) >= 10 and len(s) >= 12 and all(r["value"] for r in g + s)
+
+
+def test_flow_never_inits_cuda(flow):
+    import torch
+    assert not torch.cuda.is_initialized()

@@ -21,7 +21,7 @@ from src.presets import GUEST_PRESETS  # noqa: E402
 
 OUT = ROOT / "outputs" / "screenshots"
 TABS = ["1 Executive Readout", "2 Creative Mockup Simulator", "3 Factorial & Statistics", "4 Bayesian & Hotels",
-        "5 Bandits & Click Velocity", "6 Causal ML & Policy"]
+        "5 Bandits & Click Velocity", "6 Causal ML & Policy", "7 End-to-End Flow"]
 PRESET_FILES = ["03a_papandayan_executive", "03b_woodstock_solo_design", "03c_woodstock_couple", "03d_papandayan_family", "03e_papandayan_fatigued"]
 ENDPOINTS = ["/analyze-factorial", "/select-creative", "/predict-uplift"]
 
@@ -78,7 +78,17 @@ def dashboard(pg, base: str) -> None:
     for i, tab in enumerate(TABS, 1):
         pg.get_by_role("tab", name=tab).click()
         settle(pg)
-        if i == 2:
+        if i == 7:                                                  # flow tab: one PNG per bordered container
+            time.sleep(8)
+            settle(pg, 4)
+            shots = [("17a_flow_overall_metrics", "flow_overall"), ("17b_flow_stage_metrics", "flow_stages")]
+            shots += [(f"18{chr(97 + k)}_flowA_journey_{k + 1}", f"flow_a_{k}") for k in range(8)]
+            shots += [(f"19{chr(97 + k)}_flowB_scenario_{k + 1}", f"flow_b_{k}") for k in range(8)]
+            for fn, key in shots:
+                el = pg.locator(f".st-key-{key}")
+                el.scroll_into_view_if_needed()
+                el.screenshot(path=str(OUT / f"{fn}.png"))
+        elif i == 2:
             for nm, fn in zip(GUEST_PRESETS, PRESET_FILES):
                 pg.get_by_role("button", name=nm).click()
                 settle(pg, 2)
