@@ -7,3 +7,7 @@ catboost_info/
 outputs/logs/
 outputs/_sample/
 .pytest_cache/
+
+# deck build scratch
+presentation/_scratch_*
+presentation/*.qa.csv

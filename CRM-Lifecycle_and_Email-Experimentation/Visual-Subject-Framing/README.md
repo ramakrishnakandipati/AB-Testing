@@ -1,4 +1,4 @@
-# Visual Subject Framing & Descriptive Copy Experiment - The Papandayan and Hotel Woodstock
+﻿# Visual Subject Framing & Descriptive Copy Experiment - The Papandayan and Hotel Woodstock
 
 > **All data is SIMULATED**, generated on GPU and calibrated to the quoted benchmark figures. Nothing here is real guest or campaign data. Cells 0 and 1
 > are the quoted figures; **Cells 2 and 3 are derived assumptions** (the brief was cut off after Cell 1). Results that came out weaker than the headline are
@@ -1265,6 +1265,24 @@ flowchart LR
 | total | 233.61 |
 <!-- TIMING_END -->
 
+## Presentation deck
+
+An end-to-end deck lives in [presentation/](presentation/): **Visual_Subject_Framing_End_to_End.pptx** (+ .pdf), 165 slides built with python-pptx (native charts and tables, every number read from `outputs/results_summary.json`, the dataset and the flow module).
+
+| Section | Slides | Content |
+|---|---|---|
+| Front matter | 1-7 | title, table of contents, reading guide, executive summary |
+| 1 Programme & Documentation Overview | 8-20 | problem, hypotheses, 2x2 design, architecture, repo, run book, API, dashboard, tests, limits |
+| 2 Data, Design & Calibration | 21-33 | schema, balance and SRM, calibration (targets vs achieved), heterogeneity, potential outcomes |
+| 3 The Six-Stage Pipeline | 34-76 | every stage and module with metrics, charts and caveats |
+| 4 Model Comparison Across the Flow | 77-94 | all models compared with metrics, model inventory, cross-flow scorecard |
+| 5 Metrics | 95-108 | overall, flow-level (journeys, scenarios) and stage-level metrics |
+| 6 Scenario Story | 109-131 | the Streamlit screenshots told as a story: 5 guests, 8 journeys, 8 scenarios |
+| 7 Decision, Risks & Next Steps | 132-136 | recommendation, rollout, risks and shortfalls |
+| 8 Appendix | 137-150 | API examples, config, environment, tests, hyper-parameters, full tables, file map |
+| 9 Glossary & Abbreviations | 151-165 | domain terms first, then statistics, ML and technology, then an abbreviation index |
+
+Rebuild: `python presentation/build_presentation.py [--qa]` (PDF export and the layout QA use the installed PowerPoint). Like everything here the deck is SIMULATED data; Cells 2 and 3 are derived assumptions and the shortfalls are shown as such.
 ## Quick start
 
 ```bash
@@ -1276,3 +1294,4 @@ streamlit run app/streamlit_app.py
 
 Layout: `config/` (calibration targets), `data/synthetic_generator.py`, `src/` (stages 1-6, `evaluation/`), `api/`, `app/`, `scripts/`, `tests/`, `outputs/`.
 On Windows cuML and CuPy are not installable, so PyTorch is the GPU backend; the API process never initialises CUDA.
+
