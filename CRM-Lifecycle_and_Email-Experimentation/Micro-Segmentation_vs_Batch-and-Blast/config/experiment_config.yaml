@@ -1,0 +1,179 @@
+# Revinate x Hotel Wailea - CRM micro-segmentation vs batch-and-blast.
+# All data is SYNTHETIC, calibrated to the benchmark figures below. Keys listed under `assumed` are simulation
+# assumptions that were NOT part of the brief.
+experiment:
+  name: revinate_wailea_microsegmentation
+  hypothesis: >
+    Replacing unsegmented 50,000+ recipient batch-and-blast promos with behavioural micro-segments of fewer than
+    5,000 contacts (RFM, stay history, ancillary affinity, booking lead time) lifts engagement, conversion and
+    repeat stays while cutting unsubscribe fatigue.
+  seed: 42
+  alpha: 0.05
+  srm_alert_p: 0.001
+  micro_cap: 5000            # every micro-campaign audience must be strictly below this
+  batch_min: 50000           # batch-and-blast audiences are at least this large
+  horizon_days: 365          # repeat-booking observation window (administrative censoring)
+  duration_days: 21          # send window used for the sequential-testing look schedule
+  variants:
+    0: "Control: Batch-and-Blast (unsegmented 50,000+ recipients, generic '10% Off Your Next Stay')"
+    1: "Treatment: Behavioural Micro-Segment (<5,000 contacts, personalised copy and timing)"
+
+tiers: [Hotel_Wailea_Luxury, Revinate_Hospitality_Benchmark]
+tier_n: {Hotel_Wailea_Luxury: 20000, Revinate_Hospitality_Benchmark: 100000}
+tier_label:
+  Hotel_Wailea_Luxury: "Hotel Wailea (Relais & Chateaux, adults-only, Maui) - 20,000 CRM guests"
+  Revinate_Hospitality_Benchmark: "Revinate global hospitality benchmark - 100,000 email sends"
+
+archetypes:
+  - Anniversary_Fine_Dining_Repeaters
+  - Winter_Spa_Wellness_Escapists
+  - Lead90_Oceanview_Suite_Loyalists
+  - High_Ancillary_Weekend_Couples
+  - Honeymoon_Cabana_Seekers
+  - Q4_Festive_Planners
+  - Lapsed_Value_Seekers
+  - One_Time_Deal_Hunters
+archetype_label:
+  Anniversary_Fine_Dining_Repeaters: "Anniversary Fine-Dining Repeaters"
+  Winter_Spa_Wellness_Escapists: "Winter Spa & Wellness Escapists"
+  Lead90_Oceanview_Suite_Loyalists: "90-Day Lead-Time Oceanview Suite Loyalists"
+  High_Ancillary_Weekend_Couples: "High-Ancillary Weekend Couples"
+  Honeymoon_Cabana_Seekers: "Honeymoon Cabana Seekers"
+  Q4_Festive_Planners: "Q4 Festive Planners"
+  Lapsed_Value_Seekers: "Lapsed Value Seekers"
+  One_Time_Deal_Hunters: "One-Time Deal Hunters"
+
+# Cohorts = pre-treatment micro-segment membership. `treat_n` is the micro-campaign audience (contacts sent the
+# personalised email); the same number of look-alike guests sit in the control arm of the same cohort.
+cohorts:
+  Hotel_Wailea_Luxury:
+    - {archetype: Anniversary_Fine_Dining_Repeaters,  treat_n: 1420}
+    - {archetype: Winter_Spa_Wellness_Escapists,      treat_n: 2180}
+    - {archetype: Lead90_Oceanview_Suite_Loyalists,   treat_n: 1850}
+    - {archetype: High_Ancillary_Weekend_Couples,     treat_n: 2640}
+    - {archetype: Honeymoon_Cabana_Seekers,           treat_n: 1150}
+    - {archetype: Q4_Festive_Planners,                treat_n: 760}
+  Revinate_Hospitality_Benchmark:
+    n_cohorts: 26
+    treat_total: 50000
+    size_min: 450
+    size_max: 4900
+    hotel_tiers: [Luxury_Resort, Upper_Upscale, Urban_Select, Midscale_Value]
+blasts:                       # nominal audience of each batch-and-blast send (control rows are a sample of it)
+  Hotel_Wailea_Luxury: [52800]
+  Revinate_Hospitality_Benchmark: [52400, 61000, 78500, 118000]
+
+# Arm-level (intention-to-treat) calibration targets: [control, treatment]. Matched to INTEGER counts.
+targets:
+  Revinate_Hospitality_Benchmark:
+    open:  [0.182, 0.433]
+    ctr:   [0.0085, 0.0420]
+    cvr:   [0.0022, 0.0221]
+    unsub: [0.0068, 0.0019]
+    adr:   [214.00, 217.30]      # assumed
+  Hotel_Wailea_Luxury:
+    repeat: [0.0640, 0.1282]
+    open:  [0.240, 0.520]        # assumed
+    ctr:   [0.0110, 0.0560]      # assumed
+    unsub: [0.0055, 0.0015]      # assumed
+    adr:   [850.00, 861.40]      # assumed (>= $850 ADR preserved, no OTA-style discounting)
+assumed:
+  - targets.Hotel_Wailea_Luxury.open
+  - targets.Hotel_Wailea_Luxury.ctr
+  - targets.Hotel_Wailea_Luxury.unsub
+  - targets.Hotel_Wailea_Luxury.adr
+  - targets.Revinate_Hospitality_Benchmark.adr
+  - economics
+  - generator.size_precision_gamma
+  - generator.cohort_effect_sd
+benchmark_claims:             # the headline claims the tests and README verify
+  revinate_open: 0.433
+  revinate_ctr: 0.042
+  revinate_conversion_multiplier: 10.0
+  revinate_unsub_reduction_min: 0.65
+  wailea_repeat_lift: 1.0
+
+generator:
+  size_precision_gamma: 0.06  # smaller audience -> slightly tighter targeting -> slightly larger effect
+  cohort_effect_sd: 0.12      # campaign-level random effect on the treatment effect scale
+  sleeping_dog_contacts: {Hotel_Wailea_Luxury: 5, Revinate_Hospitality_Benchmark: 8}   # contacts_last_30d where extra mail starts to annoy (luxury guests tolerate less)
+  nurture_lead_days: 14       # optimal send day = booking window centre - this
+  repeat_sigma_days: {control: 60.0, treatment: 30.0}   # spread of rebooking day around the guest's window
+
+# persuasion quadrants from TRUE individual probabilities (evaluation only):
+#   tau = |CATE| boundary, sure_p0 / sure_ratio = baseline propensity (and p0/p1 ratio) of a "sure thing",
+#   unsub_harm = true unsubscribe uplift above which a guest is a sleeping dog (contact-fatigue list loss)
+quadrant:
+  Hotel_Wailea_Luxury:            {tau: 0.020, sure_p0: 0.12, sure_ratio: 0.50, unsub_harm: 0.0004}
+  Revinate_Hospitality_Benchmark: {tau: 0.0015, sure_p0: 0.006, sure_ratio: 0.25, unsub_harm: 0.0004}
+
+economics:                    # assumed
+  Hotel_Wailea_Luxury:
+    margin_rate: 0.62
+    offer_cost_usd: 95.0
+    unsub_ltv_loss_usd: 600.0
+    send_cost_usd: 0.04
+    ota_commission: [0.15, 0.18]
+    would_ota_rate: 0.35
+    nights_mean: 4.2
+  Revinate_Hospitality_Benchmark:
+    margin_rate: 0.55
+    offer_cost_usd: 12.0
+    unsub_ltv_loss_usd: 85.0
+    send_cost_usd: 0.004
+    ota_commission: [0.15, 0.18]
+    would_ota_rate: 0.30
+    nights_mean: 2.6
+adr:
+  tost_margin_usd_wailea: 25.0
+  tost_margin_usd_revinate: 5.0
+  noninferiority_alpha: 0.05
+
+offers: [Generic_10pct_Off, Spa_Wellness_Credit, Dining_Wine_Pairing, Cabana_Excursion_Upgrade,
+         Anniversary_Suite_Upgrade, Early_Bird_Lead_Time]
+send_slots: [Morning_Weekday, Evening_Weekday, Weekend_Leisure]
+subject_styles: [Name_Personalised, Experiential_Story]
+
+segmentation:
+  methods: [kmeans_gpu, gmm_gpu, hdbscan, dec_autoencoder]
+  k_grid: {Hotel_Wailea_Luxury: [6, 8, 12, 16, 24], Revinate_Hospitality_Benchmark: [8, 12, 16, 24]}
+  k_silhouette_tol: 0.01      # pick the smallest k whose silhouette is within this of the best (parsimony)
+  min_segment_size: 300
+  hdbscan_sample: 12000
+  hdbscan_min_cluster_size: 150
+  dec_embed_dim: 8
+  dec_pretrain_epochs: 60
+  dec_cluster_epochs: 40
+
+variance_reduction:
+  cupac_folds: 5
+sequential:
+  n_looks: 21
+  mixing_sd_frac: 0.10
+bayesian:
+  n_draws: 2000000
+  svi_steps: 1000
+bandits:
+  n_rounds: 60000
+  linucb_alpha: 0.5
+  batch: 500
+survival:
+  interval_days: 15       # discrete-time hazard resolution (also the resolution of the recommended send day)
+  epochs: 1500               # the hazard network needs ~1.5k steps to recover the treatment effect (300 attenuated it to 1.46x)
+  test_size: 0.3
+  l2: 0.01
+  fixed_send_day: 30         # baseline schedule: everyone mailed 30 days after campaign start
+  response_window_days: 45   # a send on day s is 'aligned' if the guest books within [s, s + 45]
+causal_ml:
+  cross_fit_folds: 5
+  dml_max_n: 20000            # max training rows per EconML fold model (causal forests do not scale linearly)
+  deep_epochs: 40
+  deep_folds: 3
+bootstrap:
+  n_resamples: 5000
+
+gpu:
+  use_gpu: true
+  xgboost_device: cuda
+  catboost_task_type: GPU
+  lightgbm_device: cpu
