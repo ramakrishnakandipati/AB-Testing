@@ -570,7 +570,7 @@ def p18_hierarchical(res: dict) -> None:
         ax.text(b.get_x() + b.get_width() / 2, v + 0.1, f"{v:.2f}", ha="center", fontsize=8)
     ax.set_xticks(range(4), [n for _, n, _ in names], fontsize=7.5)
     ax.set_ylabel("RMSE vs realised cell open rate (pts)")
-    ax.set_title("Pooling accuracy, 84 stream x day x segment cells", fontsize=9)
+    ax.set_title(f"Pooling accuracy, {res['bayesian_hierarchical']['n_cells']} stream x day x segment cells", fontsize=9)
     ax = axes[1]
     sd = pd.DataFrame(h["shrinkage"]["by_stream_day"])
     for s, col, off in ((D.LEISURE, STO, 0), (D.FNB, AQUA, 8)):

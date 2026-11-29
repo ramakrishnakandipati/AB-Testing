@@ -1,0 +1,439 @@
+{
+ "panel_exec_1": {
+  "height": 542,
+  "blocks": [
+   "Leisure Stay Offers - Wednesday window vs the Thursday-10:00 batch",
+   "Open rate",
+   "F&B and Spa local offers - Tuesday + Wednesday window vs the Thursday-10:00 batch",
+   "Open rate",
+   "Behavioural booking-recovery trigger (within 1 hour) vs the Thursday batch",
+   "Open rate"
+  ]
+ },
+ "panel_exec_2": {
+  "height": 1243,
+  "blocks": [
+   "",
+   "Headline claims, checked",
+   ""
+  ]
+ },
+ "panel_exec_3": {
+  "height": 895,
+  "blocks": [
+   "SHORTFALL rows are readings of the brief's '>3.3x' that the data do not clear: at the brief's own figures the ",
+   "",
+   ""
+  ]
+ },
+ "panel_exec_4": {
+  "height": 440,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_exec_5": {
+  "height": 1131,
+  "blocks": [
+   "Calibration to the integer count",
+   ""
+  ]
+ },
+ "panel_exec_6": {
+  "height": 96,
+  "blocks": [
+   "Targets marked 'assumed' in config/experiment_config.yaml (F&B open and conversion control, every trigger-batc"
+  ]
+ },
+ "panel_sim1_1": {
+  "height": 174,
+  "blocks": [
+   "Guest presets",
+   "Fly-in Leisure Planner, 70-day horizon (Leisure Stay Offer)"
+  ]
+ },
+ "panel_sim1_2": {
+  "height": 1152,
+  "blocks": [
+   "Loaded preset: Fly-in Leisure Planner, 70-day horizon (Leisure Stay Offer)",
+   "Guest CRM profile (pre-campaign)"
+  ]
+ },
+ "panel_sim1_3": {
+  "height": 550,
+  "blocks": [
+   "",
+   "Campaign read-out (same function as POST /analyze-schedule)",
+   "Campaign preset",
+   "PASS: Wednesday (all dayparts) lifts open rate 62% and RPE 172% over the Thursday batch, with unsubscribes dow",
+   "",
+   "{...}"
+  ]
+ },
+ "panel_sim2_1": {
+  "height": 174,
+  "blocks": [
+   "Guest presets",
+   "Fly-in Leisure Planner, 70-day horizon (Leisure Stay Offer)"
+  ]
+ },
+ "panel_sim2_2": {
+  "height": 1152,
+  "blocks": [
+   "Loaded preset: Local Drive-Market Diner, 4-day horizon (F&B / Spa offer)",
+   "Guest CRM profile (pre-campaign)"
+  ]
+ },
+ "panel_sim2_3": {
+  "height": 550,
+  "blocks": [
+   "",
+   "Campaign read-out (same function as POST /analyze-schedule)",
+   "Campaign preset",
+   "PASS: Wednesday (all dayparts) lifts open rate 62% and RPE 172% over the Thursday batch, with unsubscribes dow",
+   "",
+   "{...}"
+  ]
+ },
+ "panel_sim3_1": {
+  "height": 174,
+  "blocks": [
+   "Guest presets",
+   "Fly-in Leisure Planner, 70-day horizon (Leisure Stay Offer)"
+  ]
+ },
+ "panel_sim3_2": {
+  "height": 1152,
+  "blocks": [
+   "Loaded preset: Spa & Wellness Enthusiast, evening opener (F&B / Spa offer)",
+   "Guest CRM profile (pre-campaign)"
+  ]
+ },
+ "panel_sim3_3": {
+  "height": 550,
+  "blocks": [
+   "",
+   "Campaign read-out (same function as POST /analyze-schedule)",
+   "Campaign preset",
+   "PASS: Wednesday (all dayparts) lifts open rate 62% and RPE 172% over the Thursday batch, with unsubscribes dow",
+   "",
+   "{...}"
+  ]
+ },
+ "panel_sim4_1": {
+  "height": 842,
+  "blocks": [
+   "Guest presets",
+   "Fly-in Leisure Planner, 70-day horizon (Leisure Stay Offer)",
+   "Loaded preset: High-Intent Cart Abandoner, $2,400 cart (Booking-Recovery Trigger)",
+   "Guest CRM profile (pre-campaign)"
+  ]
+ },
+ "panel_sim4_2": {
+  "height": 550,
+  "blocks": [
+   "",
+   "Campaign read-out (same function as POST /analyze-schedule)",
+   "Campaign preset",
+   "PASS: Wednesday (all dayparts) lifts open rate 62% and RPE 172% over the Thursday batch, with unsubscribes dow",
+   "",
+   "{...}"
+  ]
+ },
+ "panel_sim5_1": {
+  "height": 174,
+  "blocks": [
+   "Guest presets",
+   "Fly-in Leisure Planner, 70-day horizon (Leisure Stay Offer)"
+  ]
+ },
+ "panel_sim5_2": {
+  "height": 1152,
+  "blocks": [
+   "Loaded preset: Over-mailed Local Guest, 14 emails / 30d (F&B / Spa offer)",
+   "Guest CRM profile (pre-campaign)"
+  ]
+ },
+ "panel_sim5_3": {
+  "height": 550,
+  "blocks": [
+   "",
+   "Campaign read-out (same function as POST /analyze-schedule)",
+   "Campaign preset",
+   "PASS: Wednesday (all dayparts) lifts open rate 62% and RPE 172% over the Thursday batch, with unsubscribes dow",
+   "",
+   "{...}"
+  ]
+ },
+ "panel_temporal_1": {
+  "height": 716,
+  "blocks": [
+   "Stage 1 - guest decision-horizon clusters (unsupervised, GPU) and the send-window surface",
+   "Horizon clustering by kmeans_gpu (k = 4, silhouette 0.260); ARI vs the CRM segment (evaluation only) 0.28, NMI",
+   "",
+   ""
+  ]
+ },
+ "panel_temporal_2": {
+  "height": 1063,
+  "blocks": [
+   "Timing clusters (preferred day / daypart - a separate clustering of the open-timing history):",
+   "",
+   "Production method 'kmeans_gpu' chosen by silhouette in the common standardised intent features space (toleranc",
+   "Horizon clusters are led by decision horizon, distance, engagement and fatigue (the 5 intent columns); open ti",
+   "Alignment with guest_segment is only moderate (ARI 0.28, NMI 0.30): intent overlaps across segments (VIP, cart",
+   "No cluster has a mean horizon \u2264 3.5 d at this k, so no cluster is labelled Real-time (the shortest-horizon gue",
+   "",
+   "Send-window surface: expected open rate for each of the 28 slots (model trained on the randomised-slot emails ",
+   "Stream",
+   "Model prediction"
+  ]
+ },
+ "panel_temporal_3": {
+  "height": 334,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_temporal_4": {
+  "height": 897,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_temporal_5": {
+  "height": 476,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_temporal_6": {
+  "height": 803,
+  "blocks": [
+   "",
+   "Surface scored vs the simulator truth (truth_surface.npz open / ctor, guest's own stream): evaluation only, ne",
+   "Treated guests are scored with the fold model that never saw them; control guests (never in training) with the",
+   "The day-of-week / daypart MAIN effects are large and the guest-specific tilt is modest by design, so most of t",
+   "rpe_index = open x CTOR (clicks per delivered email) is a unitless proxy: bookings are too sparse to model a p",
+   "CTOR is learned from 8,593 treated openers only (975 clicks) - its surface is much noisier than the open surfa",
+   "Leisure_Stay_Offer ctor: the per-guest surface has HIGHER regret (0.0116) than the guest-agnostic stream-mean ",
+   "FnB_Spa_Local_Offer ctor: the per-guest surface has HIGHER regret (0.0106) than the guest-agnostic stream-mean"
+  ]
+ },
+ "panel_stats_1": {
+  "height": 894,
+  "blocks": [
+   "Stage 2 - frequentist: ratio metrics, variance reduction, sequential testing, multiplicity",
+   "Stream",
+   "Treatment cell",
+   "",
+   ""
+  ]
+ },
+ "panel_stats_2": {
+  "height": 904,
+  "blocks": [
+   "F&B CTOR above 12%: a point-estimate claim, not an established one",
+   "",
+   "Trigger (lag<=1h) vs Leisure-Wednesday: conversion multiple 3.29x (95% bootstrap CI 2.68-4.15; bootstrap share",
+   "The brief says the trigger is '>3.3x'; the realised RPE multiple (3.284x) and conversion multiple (3.291x) do ",
+   "F&B CTOR Tuesday: 0.1262 (95% CI 0.1018-0.1506), one-sided p vs 12% = 0.31 - the point estimate clears 12% but",
+   "F&B CTOR Wednesday: 0.1284 (95% CI 0.1035-0.1533), one-sided p vs 12% = 0.25 - the point estimate clears 12% b",
+   "F&B CTOR Tue_Wed_pooled: 0.1273 (95% CI 0.1099-0.1447), one-sided p vs 12% = 0.21 - the point estimate clears ",
+   "Pooled unsubscribe reduction 0.583 (95% delta CI 0.45-0.68) rests on only 58 peak-cell unsubscribes, so the CI",
+   "All-treated vs control (a random mix of slots / lags) shows the smaller, un-targeted effect of the randomised ",
+   "",
+   "Variance reduction on the RPE effect (CUPED / CUPAC)",
+   ""
+  ]
+ },
+ "panel_stats_3": {
+  "height": 487,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_stats_4": {
+  "height": 1030,
+  "blocks": [
+   "Leisure Stay Offers peak: variance reduction CUPED 4.4%, CUPAC 4.4%, CUPAC+CUPED 5.1% (naive SE $1.85).",
+   "Leisure Stay Offers all_treated: variance reduction CUPED 3.9%, CUPAC 3.8%, CUPAC+CUPED 4.5% (naive SE $0.70).",
+   "F&B and Spa peak: variance reduction CUPED 7.3%, CUPAC 5.4%, CUPAC+CUPED 7.2% (naive SE $0.63).",
+   "F&B and Spa all_treated: variance reduction CUPED 6.3%, CUPAC 4.4%, CUPAC+CUPED 6.3% (naive SE $0.36).",
+   "Booking-Recovery Trigger peak: variance reduction CUPED 7.3%, CUPAC 7.5%, CUPAC+CUPED 8.1% (naive SE $2.40).",
+   "Booking-Recovery Trigger all_treated: variance reduction CUPED 5.6%, CUPAC 6.0%, CUPAC+CUPED 6.4% (naive SE $1",
+   "Variance reduction is modest (best 8.1% across all streams / comparisons): RPE is dominated by rare, heavy-tai",
+   "",
+   "Sequential testing over the 21-day window (mSPRT, O'Brien-Fleming) and an A/A peeking study",
+   "",
+   ""
+  ]
+ },
+ "panel_stats_5": {
+  "height": 1039,
+  "blocks": [
+   "A/A (no true effect, 1000 label permutations per stream, 21 looks, alpha 0.05): naive daily peeking rejects in",
+   "Leisure Stay Offers: first stop day naive 4, mSPRT 9, OBF 10; final z 5.04.",
+   "F&B and Spa: first stop day naive 4, mSPRT 7, OBF 8; final z 5.92.",
+   "Booking-Recovery Trigger: first stop day naive 1, mSPRT 1, OBF 3; final z 16.22.",
+   "Leisure Stay Offers A/A Type-I error above nominal even with the min-payers guard (OBF 7.3% vs 5%): the heavy-",
+   "RPE is heavy-tailed (most emails earn $0); the normal approximation behind the Welch z, mSPRT and OBF is check",
+   "",
+   "Multiple testing across 7 days x 4 dayparts x 3 streams = 84 hypotheses",
+   "",
+   ""
+  ]
+ },
+ "panel_stats_6": {
+  "height": 954,
+  "blocks": [
+   "84 hypotheses, 72 true-effect cells (> 0.5 pp true open lift vs control). Discoveries (two-sided) / FDP / powe",
+   "Permutation null (no effect anywhere): mean false rejections of none 4.19, bonferroni 0.06, holm 0.06, bh 0.07",
+   "BH misses 17 of 72 true-effect cells: their median true open lift is 1.8 pp vs 10.2 pp for the detected cells ",
+   "Config keys assumed (not in the yaml): multiple_testing.truth_threshold_pp (default 0.5), multiple_testing.nul",
+   "",
+   "Stage 3 - Bayesian: Beta-Binomial, hurdle-LogNormal RPE and hierarchical pooling",
+   "",
+   "Trigger vs Leisure Wednesday: posterior P(RPE multiple > 3.3x) = 0.49, P(conversion multiple > 3.3x) = 0.47 (H",
+   "Pooled unsubscribe reduction in the aligned cells: posterior mean 56.3%, 95% HDI 44%-68%, P(>= 58%) = 0.41 - t",
+   ""
+  ]
+ },
+ "panel_stats_7": {
+  "height": 1095,
+  "blocks": [
+   "Trigger (lag<=1h) vs Leisure Wednesday - RPE multiple: posterior mean 3.32x, 95% HDI 2.51-4.19, P(>3.3x) = 0.4",
+   "Pooled unsubscribe reduction in the aligned cells: posterior mean 56.3% (95% HDI 44%-68%), P(>= 58%) = 0.41.",
+   "Posterior-predictive check: the hurdle-lognormal reproduces the observed mean RPE in every stream's peak and c",
+   "Priors are weak (uniform Beta; NIG with 0.01 pseudo-observations), so posterior probabilities largely mirror t",
+   "",
+   "Open rate: RMSE vs truth (pp) hierarchical 1.357, no pooling 1.146, stream-level pooling 4.263, global pooling",
+   "Conversion: RMSE vs truth (pp) hierarchical 0.392, no pooling 0.374, stream-level pooling 0.953, global poolin",
+   "With 860-2,700 treated emails per cell the raw cell rates are already precise (SE about 1 pp), so there is lit",
+   "Best day (open): Leisure Stay Offers Wednesday (P=0.97; true Wednesday, raw Wednesday); F&B and Spa Tuesday (P",
+   "Best day (conv): Leisure Stay Offers Wednesday (P=0.98; true Wednesday, raw Wednesday); F&B and Spa Wednesday ",
+   "Mean-field AutoNormal ignores posterior correlation between the group sds and the effects, so cell intervals c",
+   "Segment mix differs across streams (Leisure 75/25, F&B 55/45, trigger single segment); 'day' for the trigger s"
+  ]
+ },
+ "panel_bandit_1": {
+  "height": 558,
+  "blocks": [
+   "Stage 4 - contextual bandits route each guest to a (campaign type, day, daypart / trigger lag) action",
+   "Thursday 10:00 batch",
+   ""
+  ]
+ },
+ "panel_bandit_2": {
+  "height": 388,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_bandit_3": {
+  "height": 564,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_bandit_4": {
+  "height": 446,
+  "blocks": [
+   "Learning-budget sensitivity (long run)",
+   ""
+  ]
+ },
+ "panel_bandit_5": {
+  "height": 974,
+  "blocks": [
+   "Off-policy cross-check on the logged randomised emails: self-normalised IPW value $18.51 [15.84, 21.76] vs tru",
+   "Rewards are simulated from the truth surface: Bernoulli(conv) x booking value (mean-1 lognormal noise, sigma 0",
+   "Baseline 'thursday_batch' = arm 12 (Leisure | Thu Morning) for every guest. 'wednesday_for_all' is the hindsig",
+   "Arm 12 is a LEISURE offer even for F&B-native and cart-abandoner guests, so it understates a native-stream Thu",
+   "Per-guest personalisation headroom (oracle vs wednesday_for_all) is $3.00 per email (14.1% of the Wednesday va",
+   "Learned policy (linucb_shared) captures 80.1% of the oracle-vs-Thursday gap and -33.2% of the oracle-vs-Wednes",
+   "The learner recovers little of the per-guest headroom beyond the Wednesday-for-all window: most of the value i",
+   "The learned policy is WORSE than the best fixed Wednesday window on the holdout.",
+   "Long-run sensitivity (240,000 rounds, same holdout): learners $20.02-$21.39 vs Wednesday-for-all $21.25 and or",
+   "",
+   "Stage 5 - inbox open-decay and abandonment-recovery windows",
+   ""
+  ]
+ },
+ "panel_bandit_6": {
+  "height": 579,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_bandit_7": {
+  "height": 894,
+  "blocks": [
+   "Cox PH (GPU): held-out C-index 0.694; discrete-time hazard network C-index 0.696. Hazard ratio of opening, STO",
+   "",
+   "Pooled \u2264 1 h trigger conversion 8.11% (95% CI 7.51%-8.75%) vs 1.60% for the Thursday batch = 5.1x. The trigger",
+   "",
+   "Time-to-open is right-censored at 72 h and only 14-25% of emails are ever opened, so the Kaplan-Meier median i",
+   "Bookings are EMAIL-ATTRIBUTED (a booking within 7 days of an open). Organic bookings after an abandonment are ",
+   "Proportional hazards is a convenience here: the open-decay shape differs by daypart (night sends wait for the "
+  ]
+ },
+ "panel_causal_1": {
+  "height": 603,
+  "blocks": [
+   "Stage 6 - causal ML: who benefits from the intent-aligned send?",
+   "Treatment = the randomised STO policy vs the Thursday batch; outcome = revenue per email. True average effect ",
+   ""
+  ]
+ },
+ "panel_causal_2": {
+  "height": 849,
+  "blocks": [
+   "",
+   ""
+  ]
+ },
+ "panel_causal_3": {
+  "height": 766,
+  "blocks": [
+   "Deep nets vs the best meta-learner: paired-bootstrap difference in Qini {'mean': 0.015556054607254129, 'sd': 0",
+   "SIMULATED data. Treatment = randomised STO policy vs the Thursday batch; the CATE averages over the random sen",
+   "Revenue is zero-inflated and heavy-tailed (1-4% of emails book, bookings run to ~$5k): individual CATEs are no",
+   "The three streams differ ~15x in revenue scale; the pooled correlation is inflated by between-stream differenc",
+   "SIMULATED data; DML targets the effect of the randomised STO policy on revenue per email (cate_rpe_true), aver",
+   "Within-stream Spearman vs truth - LinearDML: Leisure 0.21, F&B 0.38, trigger 0.75; CausalForestDML: 0.44, 0.52",
+   "Each fit uses \u2264 20000 rows (forests do not scale linearly), i.e. 40-80% of a stream's training folds, so the f",
+   "ate_dr (inside each model block) is the doubly-robust CI from out-of-fold predictions on all rows; econml_ate ",
+   "SIMULATED data; the networks target the effect of the randomised STO policy on revenue per email (cate_rpe_tru",
+   "Pooled observed Qini - TARNet 1.577, DragonNet 1.572 vs the best meta-learner linear_s 1.596 (paired-bootstrap",
+   "Early stopping uses factual validation loss on 10% of each training fold; 3 folds x 1 seed, so the nets carry ",
+   "Estimated vs true effect by guest segment (best meta-learner, EconML forest)",
+   ""
+  ]
+ },
+ "panel_causal_4": {
+  "height": 985,
+  "blocks": [
+   "",
+   "Fatigue / unsubscribe guardrail and the net-RPE policy",
+   "",
+   ""
+  ]
+ },
+ "panel_causal_5": {
+  "height": 785,
+  "blocks": [
+   "True 'sleeping dogs' (guests whose unsubscribe risk the STO send raises): 8.2% pooled; 4.4% are economically n",
+   "SIMULATED data and ASSUMED economics (margin_rate, unsub_ltv_loss_usd, send_cost_usd in the config); net value",
+   "The STO effect is positive for 94% of guests by design, so sending to everyone is already near-optimal: the OR",
+   "Estimated policies vs send-everyone - net_value_optimal (raw CATEs): -114 USD/1000 (truth), -105 [-210, +0] (h",
+   "Individual revenue CATEs are too noisy to identify the few guests whose effect is below zero, so thresholding ",
+   "suppression_budget: every budget tried loses vs send-everyone (truth) - even holding back only the lowest 1% o",
+   "The IPW gain intervals are wide because revenue is zero-inflated (1-4% of emails book); treat the truth-based ",
+   "tau_unsub (logit_s) is a weak signal: pooled Spearman 0.40 with the true unsubscribe CATE (unsubscribes are ~0",
+   "Top-k% policies are chosen within each stream by tau_rpe alone; they throw away positive-effect guests, so the",
+   "Serving model on the six presets (same function as POST /predict-uplift)",
+   ""
+  ]
+ }
+}

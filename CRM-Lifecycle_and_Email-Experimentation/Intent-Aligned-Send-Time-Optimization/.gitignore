@@ -7,3 +7,7 @@ outputs/logs/
 .pytest_cache/
 data/*.npz
 outputs/_sample/
+
+# deck build scratch
+presentation/_scratch_*
+presentation/*.qa.csv

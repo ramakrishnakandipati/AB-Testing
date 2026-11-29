@@ -1826,6 +1826,16 @@ Pred uplift is the serving model's mean estimate of the *randomised-policy* effe
 <img src="outputs/screenshots/08g_streamlit_flow_b_trigger_scorecard.png" width="900">
 <!-- FLOW_END -->
 
+### Presentation deck
+
+An end-to-end deck lives in `presentation/` (**281 slides**, PPTX + PDF): executive summary and table of contents; high-level end-to-end documentation; data and simulation design;
+overall, flow-level and stage-level metrics; every model at every stage and compared across the flow; the Streamlit dashboard told as a scenario story (six email journeys and six
+scenario pipelines); decision, risks and next steps; an appendix (full calibration and claims tables, configuration, tests, API examples); and a glossary with abbreviations and
+domain definitions. Every number in it is read from `outputs/results_summary.json`, the data and `src/flow.py`, and the weaker findings (the 9 SHORTFALL claims) are shown as plainly as the strong ones.
+
+- `presentation/HMA_Intent_Aligned_STO_End_to_End.pptx` and `.pdf`
+- rebuild: `python presentation/capture_panels.py`, `python presentation/make_crops.py`, `python presentation/build_presentation.py` (the PDF export and the layout check use PowerPoint on Windows; use `--no-pdf` to skip the export, `--qa` for the layout check)
+
 ## 9. Hardware acceleration
 
 Every stage module calls `log_acceleration_status` and records what it ran on. PyTorch with CUDA is the GPU array backend, XGBoost uses
@@ -1866,6 +1876,7 @@ src/survival/                   engagement_hazard                              (
 src/causal_ml/                  meta_learners, dml_and_forests, deep_uplift, fatigue_policy, serving   (Stage 6)
 src/evaluation/                 benchmark_runner, visualizer
 api/, app/, scripts/, tests/    FastAPI, Streamlit, Playwright capture + README injection, pytest
+presentation/                   281-slide end-to-end deck (PPTX + PDF), its builder, glossary data and story crops
 outputs/                        results_summary.json, plots/ (300 DPI), screenshots/, models/
 ```
 
