@@ -1660,6 +1660,15 @@ Causal ML & Fatigue Policy, and the **End-to-End Flow** tab described in section
 <img src="outputs/screenshots/08d_streamlit_flow_b_revinate_scorecard.png" width="900">
 <!-- SCREENSHOTS_END -->
 
+### Presentation deck
+
+An end-to-end deck lives in `presentation/` (**223 slides**, PPTX + PDF): executive summary and table of contents; high-level end-to-end documentation; data design; overall, flow-level and
+stage-level metrics; every model at every stage and compared across the flow; the Streamlit dashboard told as a scenario story (six contact journeys and six cohort pipelines);
+decision, risks and next steps; an appendix; and a glossary with abbreviations and domain definitions. Every number in it is generated from `outputs/results_summary.json`, the data and `src/flow.py`.
+
+- `presentation/CRM_Micro_Segmentation_vs_Batch_and_Blast_End_to_End.pptx` and `.pdf`
+- rebuild: `python presentation/capture_panels.py`, `python presentation/make_crops.py`, `python presentation/build_presentation.py` (the PDF export uses PowerPoint on Windows; use `--no-pdf` to skip it)
+
 ## 9. Setup and run
 
 ```bash
@@ -1694,6 +1703,7 @@ api/                               main.py (FastAPI), schemas.py (Pydantic v2)
 app/streamlit_app.py               seven-tab dashboard: CRM Campaign Builder, end-to-end flow
 scripts/                           capture_screenshots.py (Playwright), update_readme.py
 tests/test_pipeline.py             40 tests
+presentation/                      223-slide end-to-end deck (PPTX + PDF), its builder, glossary data and story crops
 outputs/                           plots/, screenshots/, results_summary.json (models and logs are git-ignored)
 run_all.py                         master orchestrator
 ```

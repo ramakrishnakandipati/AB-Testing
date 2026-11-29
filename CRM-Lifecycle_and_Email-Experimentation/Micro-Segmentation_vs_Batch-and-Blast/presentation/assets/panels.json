@@ -1,0 +1,263 @@
+{
+ "panel_exec_1": {
+  "height": 361,
+  "blocks": [
+   "Revinate global hospitality benchmark - 100,000 sends (50,000 blast vs 50,000 micro-segment)",
+   "Open rate",
+   "Hotel Wailea (Relais & Chateaux, adults-only) - 20,000 guests",
+   "Repeat-guest rate"
+  ]
+ },
+ "panel_exec_2": {
+  "height": 741,
+  "blocks": [
+   "",
+   "Headline claims, checked",
+   ""
+  ]
+ },
+ "panel_exec_3": {
+  "height": 705,
+  "blocks": [
+   "The 10x conversion multiplier is a point estimate (2.21% / 0.22% = 10.05x); with 110 control conversions its 9",
+   ""
+  ]
+ },
+ "panel_exec_4": {
+  "height": 880,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_exec_5": {
+  "height": 538,
+  "blocks": [
+   "Calibration to the integer count",
+   "",
+   "Targets marked 'assumed' in config/experiment_config.yaml (Wailea email funnel, ADRs, economics, LTVs) were no"
+  ]
+ },
+ "panel_builder1_1": {
+  "height": 842,
+  "blocks": [
+   "Guest presets",
+   "Anniversary Fine-Dining Repeater (Hotel Wailea)",
+   "Loaded preset: Anniversary Fine-Dining Repeater (Hotel Wailea)",
+   "Guest CRM profile (pre-campaign)"
+  ]
+ },
+ "panel_builder1_2": {
+  "height": 992,
+  "blocks": [
+   "",
+   "Campaign preview - what a planned send is expected to deliver",
+   "Planned audience (contacts)",
+   "",
+   "",
+   "Campaign read-out (same function as POST /analyze-campaign)",
+   "Campaign preset",
+   "PASS: micro-segment lifts email conversions x10.05 (95% Fieller CI 8.38-12.44) with unsubscribes down 72%; aud",
+   "",
+   "{...}"
+  ]
+ },
+ "panel_builder2_1": {
+  "height": 842,
+  "blocks": [
+   "Guest presets",
+   "Anniversary Fine-Dining Repeater (Hotel Wailea)",
+   "Loaded preset: 90-Day Lead-Time Oceanview Suite Loyalist (Hotel Wailea)",
+   "Guest CRM profile (pre-campaign)"
+  ]
+ },
+ "panel_builder2_2": {
+  "height": 992,
+  "blocks": [
+   "",
+   "Campaign preview - what a planned send is expected to deliver",
+   "Planned audience (contacts)",
+   "",
+   "",
+   "Campaign read-out (same function as POST /analyze-campaign)",
+   "Campaign preset",
+   "PASS: micro-segment lifts email conversions x10.05 (95% Fieller CI 8.38-12.44) with unsubscribes down 72%; aud",
+   "",
+   "{...}"
+  ]
+ },
+ "panel_builder3_1": {
+  "height": 842,
+  "blocks": [
+   "Guest presets",
+   "Anniversary Fine-Dining Repeater (Hotel Wailea)",
+   "Loaded preset: High-Ancillary Weekend Couple (Hotel Wailea)",
+   "Guest CRM profile (pre-campaign)"
+  ]
+ },
+ "panel_builder3_2": {
+  "height": 992,
+  "blocks": [
+   "",
+   "Campaign preview - what a planned send is expected to deliver",
+   "Planned audience (contacts)",
+   "",
+   "",
+   "Campaign read-out (same function as POST /analyze-campaign)",
+   "Campaign preset",
+   "PASS: micro-segment lifts email conversions x10.05 (95% Fieller CI 8.38-12.44) with unsubscribes down 72%; aud",
+   "",
+   "{...}"
+  ]
+ },
+ "panel_builder4_1": {
+  "height": 842,
+  "blocks": [
+   "Guest presets",
+   "Anniversary Fine-Dining Repeater (Hotel Wailea)",
+   "Loaded preset: Over-mailed Deal Hunter, 26 emails/30d (Revinate benchmark)",
+   "Guest CRM profile (pre-campaign)"
+  ]
+ },
+ "panel_builder4_2": {
+  "height": 992,
+  "blocks": [
+   "",
+   "Campaign preview - what a planned send is expected to deliver",
+   "Planned audience (contacts)",
+   "",
+   "",
+   "Campaign read-out (same function as POST /analyze-campaign)",
+   "Campaign preset",
+   "PASS: micro-segment lifts email conversions x10.05 (95% Fieller CI 8.38-12.44) with unsubscribes down 72%; aud",
+   "",
+   "{...}"
+  ]
+ },
+ "panel_seg_1": {
+  "height": 860,
+  "blocks": [
+   "Stage 1 - GPU behavioural micro-segmentation with a hard < 5,000 cap",
+   "",
+   ""
+  ]
+ },
+ "panel_seg_2": {
+  "height": 688,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_seg_3": {
+  "height": 934,
+  "blocks": [
+   "",
+   "Segment table",
+   "",
+   "Naming accuracy vs the hidden archetypes (audit only): 86%. K-Means wins ties on silhouette because its decisi"
+  ]
+ },
+ "panel_stats_1": {
+  "height": 396,
+  "blocks": [
+   "Stage 2 - frequentist, variance reduction, sequential testing, multiplicity",
+   ""
+  ]
+ },
+ "panel_stats_2": {
+  "height": 639,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_stats_3": {
+  "height": 924,
+  "blocks": [
+   "CUPED / CUPAC - variance reduction versus the unadjusted estimator",
+   "",
+   ""
+  ]
+ },
+ "panel_stats_4": {
+  "height": 850,
+  "blocks": [
+   "",
+   ""
+  ]
+ },
+ "panel_stats_5": {
+  "height": 498,
+  "blocks": [
+   "Stage 3 - Bayesian",
+   ""
+  ]
+ },
+ "panel_stats_6": {
+  "height": 582,
+  "blocks": [
+   "Revinate conversion ratio posterior: mean 10.05x, 95% HDI [8.16, 12.07]; P(>= 1.5x) = 1.000, P(>= 2.0x) = 1.00",
+   "",
+   "Smallest third of Revinate cohorts - RMSE of the conversion log-ratio vs truth: no pooling 1.04, complete pool"
+  ]
+ },
+ "panel_bandit_1": {
+  "height": 927,
+  "blocks": [
+   "Stage 4 - contextual bandits: offer x send slot x subject style (36 arms)",
+   "",
+   ""
+  ]
+ },
+ "panel_bandit_2": {
+  "height": 632,
+  "blocks": [
+   "Stage 5 - time-to-repeat-booking (Hotel Wailea)",
+   "Cox C-index (held-out)",
+   ""
+  ]
+ },
+ "panel_bandit_3": {
+  "height": 535,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_causal_1": {
+  "height": 886,
+  "blocks": [
+   "Stage 6 - uplift models (S/T/X/R, EconML DML, TARNet, DragonNet)",
+   ""
+  ]
+ },
+ "panel_causal_2": {
+  "height": 472,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_causal_3": {
+  "height": 773,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_causal_4": {
+  "height": 645,
+  "blocks": [
+   "Persuasion quadrants and the contact-fatigue guardrail",
+   ""
+  ]
+ },
+ "panel_causal_5": {
+  "height": 772,
+  "blocks": [
+   ""
+  ]
+ },
+ "panel_causal_6": {
+  "height": 640,
+  "blocks": [
+   "",
+   "Honest reading: at the assumed economics, sending the micro-campaign to everyone is already near-optimal, and "
+  ]
+ }
+}
